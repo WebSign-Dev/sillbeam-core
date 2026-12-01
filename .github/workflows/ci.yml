@@ -1,58 +1,164 @@
 name: CI
-# No PR trigger: this workflow does not provide a required pre-merge CI check.
-# Keep branch protection / ruleset requirements aligned separately.
+
 on:
     push:
-        branches: [main, dev]
+        branches: [dev, main]
+    pull_request:
+        branches: [dev, main]
+        # Re-evaluate the stage when a PR is retargeted to another base branch.
+        types: [opened, synchronize, reopened, edited]
     workflow_dispatch:
 
+permissions:
+    contents: read
+
 concurrency:
-    # Development branches supersede older runs; main keeps each acceptance run.
-    group: ${{ github.workflow }}-${{ github.ref }}-${{ (github.ref == 'refs/heads/dev') && 'latest' || github.run_id }}
-    cancel-in-progress: ${{ (github.ref == 'refs/heads/dev') }}
+    # Keep every main acceptance run; supersede stale PR/dev/preflight runs.
+    # Event type prevents manual runs from cancelling push evidence for dev.
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') && github.run_id || 'latest' }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
+
+defaults:
+    run:
+        shell: bash
+
+env:
+    COMPOSER_PROCESS_TIMEOUT: '900'
+    COMPOSER_NO_INTERACTION: '1'
+    PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
-    compatibility:
-        # Keep the QA environment stable across ubuntu-latest migrations.
+    stage:
+        name: CI / Stage
         runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        outputs:
+            stage: ${{ steps.select.outputs.stage }}
+            matrix: ${{ steps.select.outputs.matrix }}
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+            - run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
+            - id: select
+              run: python3 tools/ci/policy.py stage
+
+    compatibility:
+        name: CI / PHP ${{ matrix.php }} / Symfony ${{ matrix.symfony }}
+        needs: stage
+        runs-on: ubuntu-24.04
+        timeout-minutes: 60
         strategy:
             fail-fast: false
-            matrix:
-                php: ['8.4', '8.5']
-                # Symfony 8.0 is unmaintained and blocked by Composer security advisories.
-                symfony: ['7.4.*', '8.1.*']
+            matrix: ${{ fromJSON(needs.stage.outputs.matrix) }}
         env:
-            SILLBEAM_SYMFONY_VERSION: '${{ matrix.symfony }}'
-            COMPOSER_PROCESS_TIMEOUT: '900'
+            SILLBEAM_SYMFONY_VERSION: ${{ matrix.symfony }}
         steps:
-            - uses: actions/checkout@v6
-            - uses: shivammathur/setup-php@v2
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
               with:
-                  php-version: '${{ matrix.php }}'
+                  persist-credentials: false
+            - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              with:
+                  php-version: ${{ matrix.php }}
                   extensions: pdo_sqlite, mbstring, xml, intl, zip, gd
                   ini-values: memory_limit=512M
-                  tools: composer:v2
+                  tools: composer:2.9.5
                   coverage: none
             - run: composer validate --strict
             - run: gpg --version
-            # The allow-listed phpDocumentor shim plugin provisions its signed PHAR.
+            # Each compatibility cell deliberately resolves fresh dependencies;
+            # the documentation job independently validates the committed locks.
             - name: Resolve selected Symfony version
               run: |
                   php tools/prepare-compatibility.php
                   composer update --with-all-dependencies --no-scripts --no-interaction --prefer-dist
             - run: composer validate --strict
             - run: composer check-platform-reqs
-            - run: composer audit --locked
-            - run: composer audit --locked --working-dir=apps/test-app/app
             - run: composer test
             - run: composer analyse
             - run: composer architecture
             - run: composer cs:check
+            - name: Audit resolved dependencies
+              if: needs.stage.outputs.stage != 'preflight'
+              run: composer audit --locked
+            - name: Flex recipe scenarios
+              if: needs.stage.outputs.stage != 'preflight'
+              run: |
+                  composer test:flex-recipe
+                  SILLBEAM_TEST_FRESH=1 composer test:flex-recipe
+                  SILLBEAM_TEST_EXISTING_ROUTE=1 composer test:flex-recipe
+                  SILLBEAM_TEST_DOCTRINE=1 composer test:flex-recipe
+                  SILLBEAM_TEST_FRESH=1 SILLBEAM_TEST_DOCTRINE=1 composer test:flex-recipe
+            - name: Independent consumer installations
+              if: needs.stage.outputs.stage != 'preflight'
+              run: composer test:consumer
+            - name: Real release ZIP and production installation
+              if: needs.stage.outputs.stage == 'main'
+              run: composer test:release-package
+
+    documentation:
+        name: CI / Locked dependencies and documentation
+        needs: stage
+        if: needs.stage.outputs.stage != 'preflight'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+            - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+              with:
+                  php-version: '8.4'
+                  extensions: pdo_sqlite, mbstring, xml, intl, zip, gd
+                  ini-values: memory_limit=512M
+                  tools: composer:2.9.5
+                  coverage: none
+            - run: composer validate --strict
+            - run: gpg --version
+            - name: Install committed dependencies without updating
+              run: composer install --no-scripts --no-interaction --prefer-dist
+            - run: composer check-platform-reqs
+            - run: composer audit --locked
+            - name: Validate and audit reference application lock
+              run: |
+                  composer validate --strict --working-dir=apps/test-app/app
+                  composer audit --locked --working-dir=apps/test-app/app
             - run: composer docs:build
-            - run: composer test:flex-recipe
-            - run: SILLBEAM_TEST_FRESH=1 composer test:flex-recipe
-            - run: SILLBEAM_TEST_EXISTING_ROUTE=1 composer test:flex-recipe
-            - run: SILLBEAM_TEST_DOCTRINE=1 composer test:flex-recipe
-            - run: SILLBEAM_TEST_FRESH=1 SILLBEAM_TEST_DOCTRINE=1 composer test:flex-recipe
-            - run: composer test:consumer
-            - run: composer test:release-package
+            - name: Release version and metadata consistency
+              if: needs.stage.outputs.stage == 'main'
+              run: python3 tools/ci/policy.py metadata
+
+    provenance:
+        name: CI / Dev integration evidence
+        needs: stage
+        if: needs.stage.outputs.stage == 'main'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            actions: read
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  fetch-depth: 2
+                  persist-credentials: false
+            - run: python3 tools/ci/policy.py evidence
+              env:
+                  GH_TOKEN: ${{ github.token }}
+
+    gate:
+        # The ONLY required status check for both dev and main.
+        # always() prevents a failed/skipped dependency from skipping this job.
+        name: CI / Gate
+        if: always()
+        needs: [stage, compatibility, documentation, provenance]
+        runs-on: ubuntu-24.04
+        timeout-minutes: 5
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+              with:
+                  persist-credentials: false
+            - run: python3 tools/ci/policy.py gate
+              env:
+                  CI_STAGE: ${{ needs.stage.outputs.stage }}
+                  CI_NEEDS: ${{ toJSON(needs) }}
