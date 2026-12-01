@@ -22,8 +22,10 @@ validate and audit the separate `apps/test-app/app` lock, and build phpDocumento
 Documentation rendering and committed-lock audits are not redundantly repeated
 in every matrix cell. Compatibility resolution writes a lock with `--no-install
 --no-plugins`; a separate install uses that same lock with plugins disabled.
-The documentation job alone reinstalls the locked phpDocumentor shim with its
-plugin enabled to download and verify the signed PHAR. Confirmation of successful
+Every compatibility cell reinstalls its resolved phpDocumentor shim with the
+plugin enabled before PHPUnit: the existing PHPDoc JSON integration tests require
+the real PHAR. The documentation job also provisions the locked shim for its HTML
+build. Confirmation of successful
 PHAR signature verification is mandatory. Resolved matrix audits test different dependency sets.
 Release ZIP acceptance moves to the main stage with all four compatibility cells;
 no existing Composer check or scenario is removed from the overall process.

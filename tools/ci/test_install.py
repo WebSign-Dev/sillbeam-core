@@ -57,6 +57,14 @@ sys.exit(status)
         self.assertEqual(calls[0], calls[1])
         self.assertEqual(['15'], sleeps)
 
+    def test_wrapped_composer_expired_redirect_is_retried(self):
+        result, calls, sleeps = self.run_installer('phpdoc', [
+            [1, 'HTTP request failed! HT  \n  TP/1.1 618 jwt:expired'],
+            [0, 'PHAR signature successfully verified']])
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(2, len(calls))
+        self.assertEqual(['15'], sleeps)
+
     def test_phpdoc_requires_confirmed_signature_verification(self):
         result, calls, sleeps = self.run_installer('phpdoc', [[0, 'No GnuPG found to verify signature!']])
         self.assertEqual(1, result.returncode)
@@ -72,12 +80,23 @@ sys.exit(status)
     def test_security_and_dependency_failures_do_not_retry(self):
         for message in ['Signature verification failed', 'Your requirements could not be resolved',
                         'Security advisories block installation', 'HTTP/2 403 Forbidden',
-                        'HTTP/2 429 recovered earlier\nSignature verification failed']:
+                        'HTTP/2 429 recovered earlier\nSignature verification failed',
+                        'curl error 28 recovered earlier\nUnable to verify "phpdoc" with "phpdoc.asc"!']:
             with self.subTest(message=message):
                 result, calls, sleeps = self.run_installer('install', [[1, message]])
                 self.assertEqual(1, result.returncode)
                 self.assertEqual(1, len(calls))
                 self.assertEqual([], sleeps)
+
+    def test_matrix_provisions_signed_phpdoc_before_phpunit(self):
+        workflow = (Path(__file__).resolve().parents[2] / '.github/workflows/ci.yml').read_text()
+        matrix = workflow.split('    compatibility:\n', 1)[1].split('    documentation:\n', 1)[0]
+        self.assertIn('run: bash tools/ci/install-dependencies.sh phpdoc', matrix,
+                      'PHPDoc JSON integration tests require the verified PHAR in every matrix cell.')
+        self.assertLess(matrix.index('run: bash tools/ci/install-dependencies.sh install'),
+                        matrix.index('run: bash tools/ci/install-dependencies.sh phpdoc'))
+        self.assertLess(matrix.index('run: bash tools/ci/install-dependencies.sh phpdoc'),
+                        matrix.index('run: composer test'))
 
     def test_success_and_unsupported_mode(self):
         result, calls, sleeps = self.run_installer('install', [[0, 'installed']])

@@ -76,6 +76,8 @@ jobs:
                   composer update --with-all-dependencies --no-install --no-plugins --no-scripts --no-interaction --prefer-dist
             - name: Install resolved dependencies with bounded download retries
               run: bash tools/ci/install-dependencies.sh install
+            - name: Provision signed phpDocumentor for PHPUnit integration tests
+              run: bash tools/ci/install-dependencies.sh phpdoc
             - run: composer validate --strict
             - run: composer check-platform-reqs
             - run: composer test

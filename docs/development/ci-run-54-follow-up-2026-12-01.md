@@ -1,5 +1,9 @@
 # CI run 54: transient dependency downloads
 
+Correction: the claim below that only the documentation job needs phpDocumentor
+was incorrect; two existing PHPUnit integration tests require it in every matrix
+cell. See the [run 55 root-cause analysis](ci-run-55-root-cause-2026-12-01.md).
+
 Inspected the job steps and logs of
 [dev run 54](https://github.com/WebSign-Dev/sillbeam-core/actions/runs/46625609351)
 for commit `681cac3`.
