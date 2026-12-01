@@ -25,6 +25,7 @@ defaults:
 env:
     COMPOSER_PROCESS_TIMEOUT: '900'
     COMPOSER_NO_INTERACTION: '1'
+    COMPOSER_MAX_PARALLEL_HTTP: '4'
     PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
@@ -50,6 +51,7 @@ jobs:
         timeout-minutes: 60
         strategy:
             fail-fast: false
+            max-parallel: 2
             matrix: ${{ fromJSON(needs.stage.outputs.matrix) }}
         env:
             SILLBEAM_SYMFONY_VERSION: ${{ matrix.symfony }}
@@ -71,7 +73,9 @@ jobs:
             - name: Resolve selected Symfony version
               run: |
                   php tools/prepare-compatibility.php
-                  composer update --with-all-dependencies --no-scripts --no-interaction --prefer-dist
+                  composer update --with-all-dependencies --no-install --no-plugins --no-scripts --no-interaction --prefer-dist
+            - name: Install resolved dependencies with bounded download retries
+              run: bash tools/ci/install-dependencies.sh install
             - run: composer validate --strict
             - run: composer check-platform-reqs
             - run: composer test
@@ -116,7 +120,9 @@ jobs:
             - run: composer validate --strict
             - run: gpg --version
             - name: Install committed dependencies without updating
-              run: composer install --no-scripts --no-interaction --prefer-dist
+              run: bash tools/ci/install-dependencies.sh install
+            - name: Provision and verify the signed documentation PHAR
+              run: bash tools/ci/install-dependencies.sh phpdoc
             - run: composer check-platform-reqs
             - run: composer audit --locked
             - name: Validate and audit reference application lock

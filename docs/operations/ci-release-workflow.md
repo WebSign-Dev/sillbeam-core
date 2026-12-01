@@ -20,7 +20,11 @@ Both full stages also run a **single** locked-dependency/documentation job: inst
 from the committed root lock without updating, validate/platform-check/audit it,
 validate and audit the separate `apps/test-app/app` lock, and build phpDocumentor.
 Documentation rendering and committed-lock audits are not redundantly repeated
-in every matrix cell. Resolved matrix audits test different dependency sets.
+in every matrix cell. Compatibility resolution writes a lock with `--no-install
+--no-plugins`; a separate install uses that same lock with plugins disabled.
+The documentation job alone reinstalls the locked phpDocumentor shim with its
+plugin enabled to download and verify the signed PHAR. Confirmation of successful
+PHAR signature verification is mandatory. Resolved matrix audits test different dependency sets.
 Release ZIP acceptance moves to the main stage with all four compatibility cells;
 no existing Composer check or scenario is removed from the overall process.
 `docs:export-json` remains a manual export command; it was not a CI acceptance check.
@@ -67,7 +71,8 @@ cancellations or unexpected skips fail. A failed stage cannot yield a green gate
 A cancelled whole workflow is not release acceptance either. There are no path
 filters, draft filters, `continue-on-error` exceptions or allowed matrix failures.
 
-Matrix `fail-fast: false` collects every compatibility result. PR/dev runs supersede
+Matrix `fail-fast: false` collects every compatibility result. At most two matrix
+cells run concurrently; Composer downloads at most four HTTP requests per process. PR/dev runs supersede
 older runs for the same event/ref. Main branch runs have unique concurrency groups
 and are retained individually. Dispatch and push groups are separate so a manual
 run cannot cancel dev push evidence. Each job has a timeout.
@@ -78,7 +83,18 @@ Composer is 2.11.3. PHP 8.4/8.5 and Symfony minor constraints intentionally foll
 patch updates. Fresh compatibility resolution and fresh consumer installs need
 network services and can change over time; this is not a hermetic dependency build.
 For exact reproduction preserve the run's selected versions and generated lockfiles;
-use the committed lock for the separate locked-dependency check. No dependency
+use the committed lock for the separate locked-dependency check.
+
+`tools/ci/install-dependencies.sh` retries installation/provisioning at most three
+times, waiting 15 and 30 seconds, only for recognized HTTP 429/500/502/503/504/618
+or transient curl transport errors. It never reruns dependency resolution or tests.
+Each failed attempt remains visible in the log. Exhausted retries preserve the
+nonzero Composer exit code; dependency and signature errors remain blocking.
+The phpDocumentor step repeats `composer reinstall phpdocumentor/shim`, ensuring
+the plugin download/signature hook runs even after a partially completed install.
+No vendor directories or unverified PHARs are reused between jobs.
+
+No dependency
 cache is shared across matrix cells and no lockfiles are committed by CI.
 
 ## Dev provenance on main
