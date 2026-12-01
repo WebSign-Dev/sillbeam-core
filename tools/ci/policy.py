@@ -136,7 +136,7 @@ def main():
     selected = stage(event, ref, payload, repo)
     if command == 'stage':
         matrix = {'php': ['8.4'], 'symfony': ['7.4.*']} if selected == 'preflight' else {
-            'php': ['8.4', '8.5'], 'symfony': ['7.4.*', '8.1.*']}
+            'php': ['8.4', '8.5'], 'symfony': ['7.4.*', '8.1.*', '8.2.*']}
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
             output.write(f'stage={selected}\nmatrix={json.dumps(matrix)}\n')
         print(f'CI stage: {selected}; matrix: {matrix}')

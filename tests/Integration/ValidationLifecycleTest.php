@@ -58,7 +58,10 @@ try {
     $result = ['exception' => $error::class, 'message' => $error->getMessage(), 'status' => $error instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface ? $error->getStatusCode() : 500];
     if ('http-probe' === $argv[5]) { $result['analyzer_loaded'] = class_exists(\Sillbeam\Core\Architecture\ArchitectureAnalyzer::class, false); $result['parser_loaded'] = class_exists(\PhpParser\ParserFactory::class, false); }
     echo json_encode($result, JSON_THROW_ON_ERROR);
-} finally { $kernel->shutdown(); }
+} finally {
+    // The standalone console ends its process after cache:clear moves the warmup directory.
+    if ('cache:clear' !== $argv[5]) { $kernel->shutdown(); }
+}
 PHP);
     }
 

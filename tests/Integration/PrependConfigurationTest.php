@@ -61,7 +61,20 @@ final class PrependConfigurationTest extends TestCase
             $source->write('config/packages/framework.yaml', 'framework: { secret: test }');
             $source->write('config/services.yaml', 'services: {}');
             if ($doctrine) {
-                $source->write('config/packages/doctrine.yaml', "doctrine: { dbal: { url: 'sqlite:///:memory:' }, orm: { auto_mapping: false } }");
+                // An explicit native mapping keeps Doctrine's own entity discovery separate from Sillbeam's.
+                $nativeEntity = $source->php('src/Native/Entity/Record.php', $entity);
+                $source->write('config/packages/doctrine.yaml', <<<YAML
+                    doctrine:
+                        dbal: { url: 'sqlite:///:memory:' }
+                        orm:
+                            auto_mapping: false
+                            mappings:
+                                Native:
+                                    type: attribute
+                                    is_bundle: false
+                                    dir: '%kernel.project_dir%/src/Native/Entity'
+                                    prefix: '{$source->namespace}\\Native\\Entity'
+                    YAML);
             }
             if ($doctrine && !$before && !\in_array($case, ['unchanged', 'locale'], true)) {
                 $this->expectException(\LogicException::class);
@@ -80,10 +93,11 @@ final class PrependConfigurationTest extends TestCase
             $active = !\in_array($case, ['activation', 'discovery'], true);
             self::assertSame($active, isset($registry->active()[$module]));
             self::assertSame($active && 'services' !== $case, $container->has('live'));
-            if ($doctrine) {
+            if (isset($nativeEntity)) {
                 $manager = $container->get('doctrine.orm.entity_manager');
                 self::assertInstanceOf(EntityManagerInterface::class, $manager);
                 $classes = array_map(static fn ($metadata): string => $metadata->getName(), $manager->getMetadataFactory()->getAllMetadata());
+                self::assertContains($nativeEntity, $classes);
                 self::assertSame($active && !\in_array($case, ['entities', 'doctrine'], true), \in_array($standardEntity, $classes, true));
                 self::assertSame($active && 'entities' === $case, \in_array($customEntity, $classes, true));
             }

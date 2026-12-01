@@ -183,10 +183,10 @@ Maintainers may request revisions before integration.
 
 The required promotion sequence is:
 
-1. Work on `dev-v0.4.x` or any focused development branch and open a PR to `dev`.
-   The PR runs preflight checks; branch names are unrestricted.
+1. Work on the development branch for the release line, such as `v0.4.x`, and
+   open a PR to `dev`. The PR runs preflight checks.
 2. Merge through the protected PR process. The push to `dev` runs the full
-   PHP 8.4/8.5 × Symfony 7.4/8.1 integration matrix.
+   PHP 8.4/8.5 × Symfony 7.4/8.1/8.2 integration matrix.
 3. After successful dev push CI, open `dev` → `main` from this repository.
    Main PR CI repeats the full matrix and adds release ZIP/installation tests,
    version/metadata consistency and exact dev CI provenance.

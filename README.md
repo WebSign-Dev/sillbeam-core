@@ -44,9 +44,9 @@ Modules normally live in `src/Module`; Projects live in `src/Project`. These def
 - **Symfony** components `^7.4 || ^8.0` in the consuming application.
 - **DoctrineBundle**, only if you want automatic Doctrine entity mappings.
 
-Local v0.4.0 verification covered PHP 8.4 and 8.5 with Symfony 7.4 and 8.1.
-Symfony 8.0 could not be resolved with Composer advisory blocking enabled.
-See the [tested patch versions and verification scope](docs/releases/0.4.0.md#compatibility-and-scope).
+The v0.4.0 [compatibility matrix](docs/operations/ci-release-workflow.md#stages-and-existing-checks)
+covers PHP 8.4 and 8.5 with Symfony 7.4, 8.1 and 8.2. Symfony 8.0 is no longer
+maintained upstream. See the [verification scope](docs/releases/0.4.0.md#compatibility-and-scope).
 
 ### Install with Composer
 
@@ -243,5 +243,5 @@ Sillbeam is licensed under the [MIT License](LICENSE).
 <!-- Badges: package version and compatibility -->
 [composer-shield]: https://img.shields.io/packagist/v/websign-dev/sillbeam-core?label=Composer&logo=composer&logoColor=white
 [php-shield]: https://img.shields.io/badge/PHP-%5E8.4-777bb4?logo=php&logoColor=white
-[symfony-shield]: https://img.shields.io/badge/Symfony-7.4%20%7C%208.1-000000?logo=symfony&logoColor=white
+[symfony-shield]: https://img.shields.io/badge/Symfony-7.4%20%7C%208.1%20%7C%208.2-000000?logo=symfony&logoColor=white
 [license-shield]: https://img.shields.io/badge/license-MIT-57606a

@@ -1,7 +1,10 @@
 """Offline regression tests for the CI release boundary (standard library only)."""
 import importlib.util
 import itertools
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 import json
@@ -48,6 +51,27 @@ class StageTests(unittest.TestCase):
         for payload in [pr('main'), pr('main', 'dev', 'attacker/fork')]:
             with self.assertRaises(ValueError):
                 policy.stage('pull_request', 'refs/pull/1/merge', payload, REPO)
+
+    def test_workflow_matrix_covers_maintained_symfony_versions(self):
+        integration = set(itertools.product(('8.4', '8.5'), ('7.4.*', '8.1.*', '8.2.*')))
+        scenarios = [
+            ('pull_request', 'refs/pull/1/merge', pr(), {('8.4', '7.4.*')}),
+            ('push', 'refs/heads/dev', {}, integration),
+            ('pull_request', 'refs/pull/1/merge', pr('main', 'dev'), integration),
+            ('push', 'refs/heads/main', {}, integration),
+        ]
+        for event, ref, payload, expected in scenarios:
+            with self.subTest(event=event, ref=ref, payload=payload), tempfile.TemporaryDirectory() as directory:
+                event_path = Path(directory) / 'event.json'
+                event_path.write_text(json.dumps(payload))
+                output_path = Path(directory) / 'output'
+                subprocess.run([sys.executable, policy.__file__, 'stage'], check=True, capture_output=True, env={
+                    **os.environ, 'GITHUB_EVENT_NAME': event, 'GITHUB_REF': ref, 'GITHUB_REPOSITORY': REPO,
+                    'GITHUB_EVENT_PATH': str(event_path), 'GITHUB_OUTPUT': str(output_path),
+                })
+                outputs = dict(line.split('=', 1) for line in output_path.read_text().splitlines())
+                matrix = json.loads(outputs['matrix'])
+                self.assertCountEqual(expected, itertools.product(matrix['php'], matrix['symfony']))
 
 
 class GateTests(unittest.TestCase):
