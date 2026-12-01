@@ -74,7 +74,7 @@ run cannot cancel dev push evidence. Each job has a timeout.
 
 All jobs have `contents: read`; only provenance additionally has `actions: read`.
 Checkout does not persist credentials. Actions use commit SHAs, Ubuntu is 24.04,
-Composer is 2.9.5. PHP 8.4/8.5 and Symfony minor constraints intentionally follow
+Composer is 2.11.3. PHP 8.4/8.5 and Symfony minor constraints intentionally follow
 patch updates. Fresh compatibility resolution and fresh consumer installs need
 network services and can change over time; this is not a hermetic dependency build.
 For exact reproduction preserve the run's selected versions and generated lockfiles;

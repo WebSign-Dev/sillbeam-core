@@ -62,7 +62,7 @@ jobs:
                   php-version: ${{ matrix.php }}
                   extensions: pdo_sqlite, mbstring, xml, intl, zip, gd
                   ini-values: memory_limit=512M
-                  tools: composer:2.9.5
+                  tools: composer:2.11.3
                   coverage: none
             - run: composer validate --strict
             - run: gpg --version
@@ -111,7 +111,7 @@ jobs:
                   php-version: '8.4'
                   extensions: pdo_sqlite, mbstring, xml, intl, zip, gd
                   ini-values: memory_limit=512M
-                  tools: composer:2.9.5
+                  tools: composer:2.11.3
                   coverage: none
             - run: composer validate --strict
             - run: gpg --version

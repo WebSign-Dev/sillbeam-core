@@ -1,5 +1,8 @@
 # Staged CI validation — 2026-12-01
 
+This is the initial validation snapshot. The subsequently authorized fixes and
+current audit results are recorded in the [run 53 follow-up](ci-run-53-follow-up-2026-12-01.md).
+
 Scope: local CI/configuration/tooling/documentation changes only. Checkout remained
 on `dev`, HEAD `1c0f165e0f8e08ec10c10e6dea9f7fb92f697ff6`; requested working branch
 `dev-v0.4.x` points to `522511fc4e68a6f163cca72a53c47f35cf3a493c`.
