@@ -1,4 +1,4 @@
-# CLI and architecture reporting (0.3.0)
+# CLI and architecture reporting
 
 ```bash
 php bin/console sillbeam:architecture
@@ -45,6 +45,74 @@ Doctor instead uses the static file inspection described below.
 The analyzer and configuration processor are exactly those used by container validation. Reporting does not boot bundles, run service autowiring/optimization or require compiled registries. It can therefore report a valid architecture even when unrelated service definitions cannot compile. An unreadable/invalid configuration, missing bundle, unsupported kernel preparation, unexpected execution error or fatal analysis blocker returns code 2. An already broken configuration-loading hook cannot be bypassed by guessing its effective configuration.
 
 The existing bootstrap selects the kernel, environment and debug mode as usual, including any Symfony Runtime/Dotenv setup. Reporting does not scan for a second configuration file, load another `.env` interpretation or assume an `App\Kernel` class. Custom kernels must support Symfony's uncompiled `initializeBundles`/`buildContainer` preparation hooks; this integration is tested on Symfony 7.4 and 8.1.
+
+## Locale configuration
+
+Core uses English (`en`) by default and also supports German (`de`). The
+effective language for human-facing commands is resolved in this order.
+
+1. An explicit `--locale=en` or `--locale=de`.
+2. The current user's saved preference.
+3. The project's `sillbeam.locale` setting.
+4. English.
+
+Set the project default in your existing Symfony configuration.
+
+```yaml
+sillbeam:
+    locale: de
+```
+
+Use the Core console adapter to manage your personal preference before container
+boot, or to override the language for one command or its help.
+
+```bash
+php bin/console sillbeam:locale
+php bin/console sillbeam:locale --set=de
+php bin/console sillbeam:locale --reset
+php bin/console sillbeam:architecture --locale=de
+php bin/console sillbeam:make:module --help --locale=de
+```
+
+The personal preference lives in `sillbeam/locale` under the user configuration
+directory and applies across projects.
+
+| Platform | User configuration directory |
+| --- | --- |
+| Linux | `$XDG_CONFIG_HOME` or `$HOME/.config` |
+| macOS | `$HOME/Library/Application Support` |
+| Windows | `%APPDATA%` or `%LOCALAPPDATA%` |
+
+An unsupported explicit locale is a usage error. A corrupt or unreadable
+preference reports its file path when read. `--set` and `--reset` can repair
+the preference. The resolver uses English for preboot diagnostics when project
+configuration cannot be read and no higher-priority locale is available.
+Before boot, Doctor reads literal locale declarations from conventional Symfony
+YAML files. This preserves its static inspection of projects with dynamic
+configuration.
+
+Architecture and Doctor JSON v1 keep their existing status values, fields and
+English messages. Human-facing text, Markdown and visible graph labels use the
+effective CLI locale. The graph syntax and descriptor identities stay stable.
+
+`sillbeam:api --locale` selects the Live API document language and keeps its
+existing contract. Live defaults to English independently of CLI preferences.
+Analysis includes both languages and rejects a locale selection. The
+capabilities and source-inventory JSON are locale-independent. The CLI preference
+can still localize the help and human-readable errors of the JSON commands.
+
+## Core Data commands
+
+With the Core console adapter enabled, run these commands for versioned JSON on STDOUT.
+
+```bash
+php bin/console sillbeam:api --profile=live --locale=de --schema-version=1
+php bin/console sillbeam:api --profile=analysis --schema-version=1
+php bin/console sillbeam:api:capabilities --format=json
+php bin/console sillbeam:inspect:sources --format=json
+```
+
+Live includes architecture, references and diagnostics in one locale. Analysis adds graph data, source inventory and Doctor evidence, and includes both Core locales. Capabilities lists the supported profiles and schema versions without analyzing the application. The source-inventory command collects evidence statically without evaluating architecture rules. For independent status fields, exit codes and schemas, see the [Core Data v1 reference](core-data/README.md).
 
 ## Output and exit codes
 
@@ -332,8 +400,7 @@ state and global analysis blockers stay visible.
 `-v` adds configuration, full classes/paths, activation evidence, Project states,
 separate relationship lists, concrete references and original findings/context.
 `--project` retains existing ownership/activation selection. The Core adapter supports
-this exact command before container compilation. Text only in 0.3.0; no `--format`
-or JSON mode. Exit codes remain 0 valid, 1 architecture violations,
+this exact command before container compilation. It produces text output. Exit codes remain 0 valid, 1 architecture violations,
 2 usage/selection failure or unavailable analysis. See
 [module inspection](module-inspection.md) for the User example, evidence labels,
 partial-evidence limits and native-container versus fresh-adapter snapshots.
@@ -341,7 +408,7 @@ partial-evidence limits and native-container versus fresh-adapter snapshots.
 ## Architecture graph
 
 `php bin/console sillbeam:graph` writes `architecture.svg` in the current working
-directory and confirms the full path. SVG is generated directly in PHP without
+directory and confirms the full path. The Graph 2.0 SVG layout is generated directly in PHP without
 Graphviz or other extra tools. `--format=svg` is explicit;
 `--output=PATH` creates missing directories recursively and `--force` permits replacing
 an existing regular file. Failed rendering leaves existing artifacts untouched.
@@ -378,5 +445,5 @@ installation check; its JSON output does not run architecture analysis.
 The Core Console adapter resolves all five exact diagnostic names before container
 boot. Native Symfony Console requires a compilable container and may use a compiled
 report snapshot. None of these command additions places parser/architecture analysis
-on the production HTTP path. See [upgrade guidance](../migration/0.3.0.md) and the
+on the production HTTP path. See [v0.4.0 upgrade guidance](../migration/0.4.0.md) and the
 [initial acceptance evidence (2026-10-29)](https://github.com/WebSign-Dev/sillbeam-core/blob/3f891afbff43a0ab48af4ec5991f19aa59fe80b0/docs/development/release-0.3.0-acceptance/README.md).

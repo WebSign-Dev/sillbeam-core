@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sillbeam\Core\Architecture\Console;
 
 use Sillbeam\Core\Architecture\ArchitectureReport;
+use Sillbeam\Core\I18n\CoreTranslator;
 
 /**
  * Human labels and merged direct evidence over an existing ModuleInspection view.
@@ -30,7 +31,7 @@ final class ModuleInspectionPresentation
     /** @var array<string, string> */
     private array $cautions = [];
 
-    public function __construct(private readonly ArchitectureReport $report)
+    public function __construct(private readonly ArchitectureReport $report, private readonly CoreTranslator $translator = new CoreTranslator())
     {
         $catalog = $report->data['modules'];
         $projectCatalog = $report->data['projects'];
@@ -43,7 +44,7 @@ final class ModuleInspectionPresentation
             $collisions = array_filter($catalog, static fn (array $other): bool => 0 === strcasecmp($other['id'], $module['id']));
             $label = $module['id'];
             if (\count($collisions) > 1) {
-                $scope = 'shared' === $module['scope'] ? 'shared' : 'private: '.$this->project($module['project']);
+                $scope = 'shared' === $module['scope'] ? $this->translator->text('cli.graph.label.scope_shared') : $this->translator->text('cli.inspect.private_owner', ['project' => $this->project($module['project'])]);
                 $sameOwner = array_filter($collisions, static fn (array $other): bool => $other['scope'] === $module['scope'] && $other['project'] === $module['project']);
                 if (\count($sameOwner) > 1) {
                     $scope .= '; '.self::suffix($module['class'], array_column($sameOwner, 'class'));
@@ -61,7 +62,7 @@ final class ModuleInspectionPresentation
             }
         }
         foreach (array_keys($unresolved) as $class) {
-            $this->labels[$class] = self::suffix($class, array_keys($unresolved)).' [unresolved]';
+            $this->labels[$class] = self::suffix($class, array_keys($unresolved)).\sprintf(' [%s]', $this->translator->text('cli.label.unresolved'));
         }
         foreach ($catalog as $module) {
             foreach ($module['references'] as $reference) {
@@ -70,7 +71,7 @@ final class ModuleInspectionPresentation
         }
         foreach ($report->presentation['issues'] ?? [] as $issue) {
             foreach ($issue['originals'] ?? [] as $original) {
-                $key = self::findingKey($original['finding']);
+                $key = ArchitectureReport::findingKey($original['finding']);
                 $this->titles[$key] = $issue['title'];
                 if (\is_string($issue['caution'] ?? null)) {
                     $this->cautions[$key] = $issue['caution'];
@@ -105,7 +106,7 @@ final class ModuleInspectionPresentation
 
     public function project(?string $class): string
     {
-        return null === $class ? 'unknown' : ($this->projects[$class] ?? 'unknown owner: '.self::suffix($class, array_values(array_unique([...$this->owners, $class]))));
+        return null === $class ? $this->translator->text('cli.inspect.owner_unknown') : ($this->projects[$class] ?? $this->translator->text('cli.inspect.owner_missing', ['class' => self::suffix($class, array_values(array_unique([...$this->owners, $class])))]));
     }
 
     /**
@@ -128,7 +129,7 @@ final class ModuleInspectionPresentation
             $complete = $incoming ? ($this->report->presentation['module_inspection']['configuration'][$class]['references_complete'] ?? false) : $view['configuration']['references_complete'];
             // Completeness belongs to the source, not the selected target or unrelated modules.
             $complete = $this->report->data['complete'] && $complete;
-            $evidence = $isObserved ? ($isDeclared ? 'Declared + Observed' : 'Observed without declaration') : ($complete ? 'Declared only' : 'Declared; observation not verified');
+            $evidence = $isObserved ? ($isDeclared ? $this->translator->text('cli.inspect.evidence.both') : $this->translator->text('cli.inspect.evidence.observed')) : ($complete ? $this->translator->text('cli.inspect.evidence.declared') : $this->translator->text('cli.inspect.evidence.unverified'));
             $rows[] = ['class' => $class, 'label' => $this->label($class), 'evidence' => $evidence, 'problem' => $isObserved && !$isDeclared];
         }
         usort($rows, static fn (array $a, array $b): int => [$a['label'], $a['class']] <=> [$b['label'], $b['class']]);
@@ -154,9 +155,9 @@ final class ModuleInspectionPresentation
      */
     public function problem(array $finding): string
     {
-        $title = $this->titles[self::findingKey($finding)] ?? null;
+        $title = $this->titles[ArchitectureReport::findingKey($finding)] ?? null;
         if (null === $title || 'fatal' === $finding['severity']) {
-            return $this->readable($finding['message']);
+            return $this->readable($this->report->findingMessage($finding));
         }
         $context = $finding['context'];
         $source = $context['module'] ?? $context['project'] ?? null;
@@ -166,11 +167,11 @@ final class ModuleInspectionPresentation
             $relation .= ('' === $relation ? '' : ' → ').$this->readable($target);
         }
         if ('dependency.cycle' === $finding['rule']) {
-            $relation = 'participants: '.$this->readable((string) ($context['cycle'] ?? 'unknown'));
+            $relation = $this->translator->text('cli.inspect.participants', ['cycle' => $this->readable((string) ($context['cycle'] ?? $this->translator->text('cli.inspect.owner_unknown')))]);
         }
         $class = $context['class'] ?? null;
         if (\is_string($class) && null === $target) {
-            $relation .= ('' === $relation ? '' : '; ').'class '.($this->referenceLabels[$class] ?? basename(str_replace('\\', '/', $class)));
+            $relation .= ('' === $relation ? '' : '; ').$this->translator->text('cli.inspect.reference_class', ['class' => $this->referenceLabels[$class] ?? basename(str_replace('\\', '/', $class))]);
         }
 
         foreach (['host', 'hosts', 'key', 'override', 'id'] as $key) {
@@ -188,19 +189,9 @@ final class ModuleInspectionPresentation
      */
     public function caution(array $finding): ?string
     {
-        $text = $this->cautions[self::findingKey($finding)] ?? null;
+        $text = $this->cautions[ArchitectureReport::findingKey($finding)] ?? null;
 
         return null === $text ? null : $this->readable($text);
-    }
-
-    /** @param array<string, mixed> $finding */
-    private static function findingKey(array $finding): string
-    {
-        $context = $finding['context'];
-        unset($context['suggestion']);
-        ksort($context);
-
-        return serialize([$finding['rule'], $finding['message'], $finding['severity'], $context]);
     }
 
     /** @param array<string, mixed> $finding */

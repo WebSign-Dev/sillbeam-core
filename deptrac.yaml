@@ -16,15 +16,25 @@ deptrac:
         - name: Presentation
           collectors: [{ type: directory, value: 'src/Console/Style/.*' }]
         - name: Console
-          collectors: [{ type: directory, value: 'src/Console/(?!Style/).*' }]
+          collectors: [{ type: directory, value: 'src/Console/(?!Style/|Doctor/).*' }]
+        - name: Doctor
+          collectors: [{ type: directory, value: 'src/Console/Doctor/.*' }]
+        - name: I18n
+          collectors: [{ type: directory, value: 'src/I18n/.*' }]
+        - name: Api
+          collectors: [{ type: directory, value: 'src/Api/.*' }]
         - name: Bundle
           collectors: [{ type: classNameRegex, value: '#^Sillbeam\\Core\\SillbeamCoreBundle$#' }]
     ruleset:
-        Architecture: [Module, Project, Presentation]
-        Module: [Architecture, Project]
-        Project: [Architecture, Module]
-        Kernel: [Module, Presentation]
+        Architecture: [Module, Project, Presentation, I18n]
+        Module: [Architecture, Project, I18n]
+        Project: [Architecture, Module, I18n]
+        Kernel: [Module, Presentation, I18n]
         Routing: [Module, Project]
-        DependencyInjection: [Architecture, Module, Project, Kernel, Routing, Console]
-        Console: [Architecture, DependencyInjection, Presentation]
+        DependencyInjection: [Architecture, Module, Project, Kernel, Routing, Console, Doctor, I18n, Presentation]
+        Console: [Api, Architecture, DependencyInjection, Doctor, Presentation, I18n, Kernel, Module]
+        Doctor: [Architecture, DependencyInjection, Presentation, I18n]
         Bundle: [DependencyInjection]
+        Presentation: [I18n]
+        I18n: []
+        Api: [Architecture, Module, Project, Doctor, I18n]

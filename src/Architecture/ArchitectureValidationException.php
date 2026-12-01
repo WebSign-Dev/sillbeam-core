@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Sillbeam\Core\Architecture;
 
+use Sillbeam\Core\I18n\CoreMessage;
+use Sillbeam\Core\I18n\CoreTranslator;
+
 /**
  * Strict validation failure carrying all available findings and the original fatal cause.
  *
@@ -27,6 +30,15 @@ final class ArchitectureValidationException extends \LogicException
         )), 0, $previous);
     }
 
+    /** @internal */
+    public function localizedMessage(CoreTranslator $translator): string
+    {
+        return implode("\n", array_map(
+            static fn (ArchitectureFinding $finding): string => $finding->describeLocalized($translator),
+            $this->result->findings,
+        ));
+    }
+
     /**
      * Creates an incomplete result with one fatal finding and the original cause.
      *
@@ -37,5 +49,13 @@ final class ArchitectureValidationException extends \LogicException
     public static function fatal(string $rule, string $message, array $context = [], ?\Throwable $previous = null): self
     {
         return new self(new ArchitectureAnalysisResult([new ArchitectureFinding($rule, $message, $context, 'fatal')], cause: $previous), $previous);
+    }
+
+    /** @internal
+     * @param array<string, string|int|null> $context
+     */
+    public static function fatalMessage(string $rule, CoreMessage $message, array $context = [], ?\Throwable $previous = null): self
+    {
+        return new self(new ArchitectureAnalysisResult([ArchitectureFinding::fromMessage($rule, $message, $context, 'fatal')], cause: $previous), $previous);
     }
 }
