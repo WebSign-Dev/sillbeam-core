@@ -44,6 +44,11 @@ Service imports exclude `Entity/`, `Dto/`, `Tests/`, `Fixtures/` and `Migrations
 
 Doctrine: `null` activates automatically when DoctrineBundle is registered; `true` requires it and fails without the bundle; `false` disables Sillbeam mappings. The shorthand `doctrine: false` is allowed. Only active modules are mapped automatically; direct Project entities are also mapped. Manual native mappings are preserved, even when they intentionally include excluded areas again.
 
+With Symfony 8.2, DoctrineBundle 3.4 and Doctrine ORM 3.6 or newer, Doctrine can
+also discover entities from the Symfony container scan. It can do so even when
+Sillbeam mapping is disabled. To keep only explicit mappings, set
+`auto_discover_entities: false` on the Doctrine entity manager. See [Doctrine entity auto-discovery](https://www.doctrine-project.org/projects/doctrine-bundle/en/3.4/configuration.html#entity-auto-discovery).
+
 Activation options can use `%env(bool:...)%`. They are resolved at build time. Rebuild the container cache after changing build environment variables.
 
 Former Foundation keys such as `api`, `security`, `user` or `management` are invalid; see [Migration](../migration/modular-monolith.md).

@@ -19,6 +19,7 @@ This changelog records the version history of Sillbeam Core.
 
 - Reuse parser work and source-tree walks, persist static parse results by source content and parser inputs, and bound the snapshot read budget. Compact debug cache resources while retaining Symfony freshness checks. Warm non-debug HTTP continues to consume the compiled state.
 - Update the development and reference-application lockfiles with patched Symfony versions. Keep the dependency constraints and legacy Architecture and Doctor JSON v1 schemas.
+- Add Symfony 8.2 to the compatibility matrix for PHP 8.4 and 8.5.
 - Prepare the `0.4.x-dev` aliases for the current development line. See the [release notes](docs/releases/0.4.0.md) and [upgrade guide](docs/migration/0.4.0.md) for verification scope and rollout steps.
 
 ## v0.3.0 (release candidate)

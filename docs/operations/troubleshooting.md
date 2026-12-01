@@ -10,6 +10,7 @@
 - **Unexpected route/entity:** explicit native imports can bypass Sillbeam exclusions. With multiple Projects, account for route name prefixes and host filters.
 - **Missing Doctrine:** install/register the bundle or disable Sillbeam integration. The core package does not require Doctrine.
 - **Activation change has no effect:** build environment variables require a cache rebuild. Development resources monitor source directories; production caches are rebuilt during deployment.
+- **Missing `getServicesResetterService.php` after `cache:clear` on Symfony 8.2.0:** run `php bin/console cache:clear --env=prod` in a separate process. If you embed the Symfony console, the kernel instance used by that command can still point at the moved warmup directory. Start with a fresh process for subsequent operations.
 - **Non-debug HTTP returns 503 on a cold build:** prepare the Symfony cache with CLI commands and require a successful explicit architecture check before serving traffic. See the [deployment checks](../migration/0.4.0.md#deployment-checks).
 - **Descriptor was changed while the process was running:** start a fresh PHP process. See [source index and cache invalidation](../reference/architecture-analysis.md#source-index-and-cache-invalidation).
 

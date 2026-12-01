@@ -25,25 +25,28 @@ final class SourceCacheResourceTest extends TestCase
             $paths = [$source->directory.'/src/A.php', $source->directory.'/src/B.php'];
             $cache = new ConfigCache($source->directory.'/cache.php', true);
             $cache->write('<?php return true;', [new SourceFilesResource($paths)]);
+            $setCacheTimestamp = static function (int $timestamp) use ($cache): void {
+                // Symfony 8.2 checks freshness against the metadata timestamp.
+                touch($cache->getPath(), $timestamp);
+                touch($cache->getPath().'.meta', $timestamp);
+                clearstatcache();
+            };
 
             $timestamp = time();
             foreach ($paths as $path) {
                 touch($path, $timestamp - 10);
             }
-            touch($cache->getPath(), $timestamp);
-            clearstatcache();
+            $setCacheTimestamp($timestamp);
             self::assertTrue($cache->isFresh());
 
             touch($paths[0], $timestamp + 10);
-            touch($cache->getPath(), $timestamp + 1);
-            clearstatcache();
+            $setCacheTimestamp($timestamp + 1);
             self::assertFalse($cache->isFresh());
 
             touch($paths[0], $timestamp - 10);
             unlink($paths[1]);
             touch(\dirname($paths[1]), $timestamp - 10);
-            touch($cache->getPath(), $timestamp + 2);
-            clearstatcache();
+            $setCacheTimestamp($timestamp + 2);
             self::assertFalse($cache->isFresh());
         } finally {
             $source->remove();

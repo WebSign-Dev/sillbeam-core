@@ -4,7 +4,8 @@ Development branch → `dev` → `main` → manually created release tag.
 
 The [CI workflow](https://github.com/WebSign-Dev/sillbeam-core/blob/main/.github/workflows/ci.yml)
 uses the target branch for pull requests (`pull_request.base.ref`), not the synthetic
-`refs/pull/.../merge` ref. Development branch names are unrestricted. PR events include `edited` so changing
+`refs/pull/.../merge` ref. Use a `vMAJOR.MINOR.x` development branch, such as `v0.4.x`.
+PR events include `edited` so changing
 the target branch reruns stage selection and all required checks. No workflow
 changes repository settings, switches branches, merges, creates tags/releases or publishes packages.
 
@@ -13,8 +14,8 @@ changes repository settings, switches branches, merges, creates tags/releases or
 | Stage | Compatibility cells | Checks |
 | --- | --- | --- |
 | Development preflight | PHP 8.4 / Symfony 7.4 | Strict Composer validation before/after resolution, platform requirements, complete PHPUnit suite (unit, Symfony integration and lifecycle), PHPStan, Deptrac, coding standards |
-| `dev` integration | PHP 8.4 and 8.5 × Symfony 7.4 and 8.1 (four cells) | Preflight checks in every cell; resolved dependency audit; all five Flex runs (normal, fresh, existing route, Doctrine, fresh+Doctrine); independent consumer scenarios with/without Doctrine and both kernels |
-| `main` release gate | Same four cells, freshly tested | Full integration checks again, plus real ZIP/production installation tests in every cell, version/metadata checks and successful dev push CI evidence for the integration SHA |
+| `dev` integration | PHP 8.4 and 8.5 × Symfony 7.4, 8.1 and 8.2 (six cells) | Preflight checks in every cell; resolved dependency audit; all five Flex runs (normal, fresh, existing route, Doctrine, fresh+Doctrine); independent consumer scenarios with/without Doctrine and both kernels |
+| `main` release gate | Same six cells, freshly tested | Full integration checks again, plus real ZIP/production installation tests in every cell, version/metadata checks and successful dev push CI evidence for the integration SHA |
 
 Both full stages also run a **single** locked-dependency/documentation job: install
 from the committed root lock without updating, validate/platform-check/audit it,
@@ -27,8 +28,7 @@ plugin enabled before PHPUnit: the existing PHPDoc JSON integration tests requir
 the real PHAR. The documentation job also provisions the locked shim for its HTML
 build. Confirmation of successful
 PHAR signature verification is mandatory. Resolved matrix audits test different dependency sets.
-Release ZIP acceptance moves to the main stage with all four compatibility cells;
-no existing Composer check or scenario is removed from the overall process.
+Release ZIP acceptance runs in all six compatibility cells in the main stage.
 `docs:export-json` remains a manual export command; it was not a CI acceptance check.
 
 `composer test` uses the existing complete `phpunit.xml.dist` suite. It includes
@@ -51,9 +51,9 @@ These checks do not semantically review the release notes.
 | Scenario | Trigger | Stage | S | C | D | P | G |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | A. Any feature PR → `dev` | `pull_request` targeting `dev` | preflight | run | 1 cell | expected skip | expected skip | run |
-| B. Push to `dev` | `push`, branch `dev` | dev | run | 4 cells | run | expected skip | run |
-| C. Same-repository PR `dev` → `main` | `pull_request` targeting `main` | main | run | 4 cells + ZIP | run + metadata | run | run |
-| D. Push to `main` | `push`, branch `main` | main | run | 4 cells + ZIP | run + metadata | run | run |
+| B. Push to `dev` | `push`, branch `dev` | dev | run | 6 cells | run | expected skip | run |
+| C. Same-repository PR `dev` → `main` | `pull_request` targeting `main` | main | run | 6 cells + ZIP | run + metadata | run | run |
+| D. Push to `main` | `push`, branch `main` | main | run | 6 cells + ZIP | run + metadata | run | run |
 | E. Required job fails/cancels/is unexpectedly skipped | any above | selected stage | as applicable | as applicable | as applicable | as applicable | **fails** |
 | F. Manually created release tag | none (push trigger has only branch filters) | none | — | — | — | — | — |
 | Push to any development branch | none | none | — | — | — | — | — |
@@ -180,7 +180,7 @@ and [ruleset settings](https://docs.github.com/en/repositories/configuring-branc
    Preserve the tested dev SHA through a normal merge; no automated merge is supplied.
 3. After main integration, open **Actions → CI** and select the **push to main** run
    for the exact release commit SHA. Verify the whole run and `CI / Gate` succeeded,
-   all four matrix cells passed (including ZIP tests), audits/docs/metadata passed,
+   all six matrix cells passed (including ZIP tests), audits/docs/metadata passed,
    and provenance identifies the successful dev run. Record the SHA and run URL.
    A green PR, dev run, dispatch or earlier main commit is insufficient.
 4. With separate explicit release/tag authorization, create the intended version tag

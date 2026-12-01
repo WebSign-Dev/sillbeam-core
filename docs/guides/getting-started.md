@@ -4,8 +4,8 @@ Use this path for a fresh or existing Symfony application: install with Composer
 select the existing Core Console adapter, run Doctor, review the native Symfony
 integration, then create a working module. Keep your Symfony kernel and existing
 configuration. Sillbeam declares PHP `^8.4` and Symfony components `^7.4 || ^8.0`.
-The [local test matrix](../releases/0.4.0.md#compatibility-and-scope)
-covers Symfony 7.4 and 8.1. Doctrine is optional.
+The [compatibility matrix](../operations/ci-release-workflow.md#stages-and-existing-checks)
+covers Symfony 7.4, 8.1 and 8.2. Doctrine is optional.
 The application must have a Composer PSR-4 mapping such as `"App\\": "src/"`.
 The examples use those default directories and namespace. PHP files below start with `<?php`.
 

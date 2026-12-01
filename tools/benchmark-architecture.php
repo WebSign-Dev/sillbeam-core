@@ -125,6 +125,11 @@ if ('--sample' === ($argv[1] ?? null)) {
             'parser_loaded' => class_exists(PhpParser\ParserFactory::class, false),
             'sillbeam_bundle_loaded' => class_exists(Sillbeam\Core\SillbeamCoreBundle::class, false),
         ];
+        if ('cache:clear' === $operation) {
+            // Inspect the installed cache, not the kernel pointing at the moved warmup directory.
+            $kernel = $newKernel();
+            $kernel->boot();
+        }
         if ('architecture' !== $operation) {
             $container = $kernel->getContainer();
             $sample['container_file'] = (new ReflectionObject($container))->getFileName();

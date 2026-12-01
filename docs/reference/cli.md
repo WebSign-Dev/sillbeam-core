@@ -44,7 +44,7 @@ Doctor instead uses the static file inspection described below.
 
 The analyzer and configuration processor are exactly those used by container validation. Reporting does not boot bundles, run service autowiring/optimization or require compiled registries. It can therefore report a valid architecture even when unrelated service definitions cannot compile. An unreadable/invalid configuration, missing bundle, unsupported kernel preparation, unexpected execution error or fatal analysis blocker returns code 2. An already broken configuration-loading hook cannot be bypassed by guessing its effective configuration.
 
-The existing bootstrap selects the kernel, environment and debug mode as usual, including any Symfony Runtime/Dotenv setup. Reporting does not scan for a second configuration file, load another `.env` interpretation or assume an `App\Kernel` class. Custom kernels must support Symfony's uncompiled `initializeBundles`/`buildContainer` preparation hooks; this integration is tested on Symfony 7.4 and 8.1.
+The existing bootstrap selects the kernel, environment and debug mode as usual, including any Symfony Runtime/Dotenv setup. Reporting does not scan for a second configuration file, load another `.env` interpretation or assume an `App\Kernel` class. Custom kernels must support Symfony's uncompiled `initializeBundles`/`buildContainer` preparation hooks. See the [Symfony compatibility matrix](../operations/ci-release-workflow.md#stages-and-existing-checks) for the tested versions.
 
 ## Locale configuration
 
@@ -335,7 +335,7 @@ service definitions, imported configuration, environment overlays, PHP/XML
 configuration, custom Kernel hooks and ambiguous Runtime callbacks require
 manual review. Conventional Symfony Runtime callbacks are inspected through their
 returned Application, resolving imports, aliases and fully qualified names.
-Standard Symfony 7.4/8.1 MicroKernelTrait kernels (including a literal private
+Standard `MicroKernelTrait` kernels on Symfony 7.4, 8.1 and 8.2 (including a literal private
 `getAllowedEnvs()`) and unmodified `SillbeamKernel` subclasses are supported. Comments and unused imports do not establish adapter
 use. Duplicate literal Sillbeam imports are action items with both source locations;
 keep exactly one to avoid loading the stateful loader twice. A valid

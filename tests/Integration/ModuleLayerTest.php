@@ -333,11 +333,13 @@ final class ModuleLayerTest extends TestCase
         foreach (['config/packages/sillbeam.yaml', 'config/routes.yaml', 'composer.json', 'src/Module/Hello/HelloModule.php', 'src/Module/Hello/Controller/Endpoint.php'] as $file) {
             $path = $this->source->directory.'/'.$file;
             touch($cache->getPath(), ++$timestamp);
+            touch($cache->getPath().'.meta', $timestamp);
             clearstatcache();
             self::assertTrue($cache->isFresh(), 'The route cache must be fresh before editing '.$file.'.');
 
             touch($path, $timestamp + 2);
             touch($cache->getPath(), ++$timestamp);
+            touch($cache->getPath().'.meta', $timestamp);
             clearstatcache();
             self::assertFalse($cache->isFresh(), $file.' must invalidate the route cache.');
 
