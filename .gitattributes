@@ -22,6 +22,7 @@
 /docs/architecture/** -export-ignore
 /docs/assets -export-ignore
 /docs/assets/** -export-ignore
+/docs/assets/sillbeam-cli-demo.mp4 export-ignore
 /docs/examples -export-ignore
 /docs/examples/** -export-ignore
 /docs/guides -export-ignore

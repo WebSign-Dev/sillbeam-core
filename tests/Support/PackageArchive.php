@@ -77,6 +77,9 @@ final class PackageArchive
 
     private static function allowed(string $path): bool
     {
+        if ('docs/assets/sillbeam-cli-demo.mp4' === $path) {
+            return false;
+        }
         if (preg_match('~(?:^|/)\.|(?:^|/)(?:\.env(?:\..*)?|[^/]*\.cache|reference\.php|\.gitkeep)$|\.(?:log|jsonl|tmp|bak)$~', $path)) {
             return false;
         }

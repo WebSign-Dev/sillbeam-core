@@ -117,11 +117,14 @@ fresh architecture reporting before boot.
 
 ### CLI demo
 
-[Watch the Sillbeam CLI demo](docs/assets/sillbeam-cli-demo.mp4) (19 seconds, silent).
 Billing uses order data from Orders. `sillbeam:architecture` reports the
 undeclared Billing → Orders dependency and points to the source file. After
 `OrdersModule::class` is added to the `dependencies` list in `BillingModule.php`,
 the next check confirms that the architecture is valid.
+
+![Sillbeam CLI reports the Billing → Orders dependency and confirms the fix](docs/assets/sillbeam-cli-demo.gif)
+
+[Run the example with the Sillbeam Core Playground quick start](https://github.com/WebSign-Dev/sillbeam-core-playground#schnellstart).
 
 ## Modules and Projects
 
