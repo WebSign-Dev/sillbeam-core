@@ -13,7 +13,7 @@
 
 **A modular architecture layer for scalable, maintainable Symfony applications.**
 
-[Website](https://getsillbeam.websign.de/) · [Quick start](#quick-start) · [Documentation](docs/README.md) · [v0.4.0 release notes](docs/releases/0.4.0.md) · [Report an issue][issues-url]
+[Website](https://getsillbeam.websign.de/) · [Quick start](#quick-start) · [CLI demo](#cli-demo) · [Documentation](docs/README.md) · [v0.4.0 release notes](docs/releases/0.4.0.md) · [Report an issue][issues-url]
 
 </div>
 
@@ -114,6 +114,17 @@ A request to `/hello` through your existing development server returns
 Projects must select the shared Hello module first; Project routes have prefixed
 names and optional host filters. The Core Console adapter provides Doctor and
 fresh architecture reporting before boot.
+
+### CLI demo
+
+Billing uses order data from Orders. `sillbeam:architecture` reports the
+undeclared Billing → Orders dependency and points to the source file. After
+`OrdersModule::class` is added to the `dependencies` list in `BillingModule.php`,
+the next check confirms that the architecture is valid.
+
+![Sillbeam CLI reports the Billing → Orders dependency and confirms the fix](docs/assets/sillbeam-cli-demo.gif)
+
+[Run the example with the Sillbeam Core Playground quick start](https://github.com/WebSign-Dev/sillbeam-core-playground#schnellstart).
 
 ## Modules and Projects
 

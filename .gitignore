@@ -16,3 +16,6 @@
 
 # Local static parse snapshots
 **/var/sillbeam/source-index/
+
+# Local original used to render the README demo
+/docs/assets/sillbeam-cli-demo.mp4
