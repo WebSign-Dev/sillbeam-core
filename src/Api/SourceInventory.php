@@ -23,25 +23,27 @@ final readonly class SourceInventory
     {
         $roots = $directories = $files = $excluded = $errors = [];
         $phpCount = $symbolCount = 0;
+        $architectureRoots = [];
         if (null === $options) {
             $errors[] = ['code' => 'inventory.discovery', 'path' => null];
-        }
-        $architectureRoots = [...($options->moduleRoots ?? []), ...($options->projectRoots ?? [])];
-        foreach ($options?->roots() ?? [] as $root) {
-            if (!$options->requiresRoot($root->path) && is_link($root->path)) {
-                continue;
-            }
-            if (!is_dir($root->path)) {
-                if ($options->requiresRoot($root->path) && !$options->excluded($root->path)) {
-                    $errors[] = ['code' => 'inventory.root_missing', 'path' => null];
+        } else {
+            $architectureRoots = [...$options->moduleRoots, ...$options->projectRoots];
+            foreach ($options->roots() as $root) {
+                if (!$options->requiresRoot($root->path) && is_link($root->path)) {
+                    continue;
                 }
-                continue;
-            }
-            $path = ($this->relative)($root->path);
-            if (null !== $path) {
-                $roots[$path] ??= new CoreDataObject(['id' => 'SR'.(\count($roots) + 1), 'path' => $path, 'namespace' => $root->namespace]);
-            } else {
-                $errors[] = ['code' => 'export.path_unavailable', 'path' => null];
+                if (!is_dir($root->path)) {
+                    if ($options->requiresRoot($root->path) && !$options->excluded($root->path)) {
+                        $errors[] = ['code' => 'inventory.root_missing', 'path' => null];
+                    }
+                    continue;
+                }
+                $path = ($this->relative)($root->path);
+                if (null !== $path) {
+                    $roots[$path] ??= new CoreDataObject(['id' => 'SR'.(\count($roots) + 1), 'path' => $path, 'namespace' => $root->namespace]);
+                } else {
+                    $errors[] = ['code' => 'export.path_unavailable', 'path' => null];
+                }
             }
         }
         $hasReadableDirectory = false;

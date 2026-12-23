@@ -240,6 +240,30 @@ final class CoreAnalysisApiTest extends TestCase
         }
     }
 
+    public function testRelativeWildcardCannotHideAMissingRequiredSourceRoot(): void
+    {
+        $source = new SourceWorkspace();
+        try {
+            $source->write('config/packages/sillbeam.yaml', 'sillbeam: { discovery: { root: missing, namespace: '.$source->namespace.', excludes: ["*"] } }');
+            [$exit, $legacy] = $this->runCommand($source, ['command' => 'sillbeam:architecture', '--format' => 'json']);
+            self::assertSame(2, $exit);
+            self::assertSame('source.read', $legacy['findings'][0]['rule']);
+            foreach (['live', 'analysis'] as $profile) {
+                [$exit, $data] = $this->runCommand($source, ['command' => 'sillbeam:api', '--profile' => $profile]);
+                self::assertSame(2, $exit);
+                self::assertSame('source.read', $data['diagnostics']['findings'][0]['rule']);
+                if ('analysis' === $profile) {
+                    self::assertContains('inventory.root_missing', array_column($data['errors'], 'code'));
+                }
+            }
+            [$exit, $inventory] = $this->runCommand($source, ['command' => 'sillbeam:inspect:sources', '--format' => 'json']);
+            self::assertSame(2, $exit);
+            self::assertSame([], $inventory['files']);
+        } finally {
+            $source->remove();
+        }
+    }
+
     public function testUnknownDeclaredTargetsHaveNodesAndNoInventedReferences(): void
     {
         $source = new SourceWorkspace();

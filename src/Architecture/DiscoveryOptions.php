@@ -21,6 +21,11 @@ final readonly class DiscoveryOptions
     /** @var array<string, true> */
     private array $requiredRoots;
 
+    /** @var list<string> */
+    private array $absoluteExcludes;
+    /** @var list<string> */
+    private array $relativeExcludes;
+
     /** @var list<DiscoveryRoot> */
     public array $moduleRoots;
     /** @var list<DiscoveryRoot> */
@@ -55,6 +60,17 @@ final readonly class DiscoveryOptions
         private bool $requireApplicationRoot = true,
     ) {
         $root = $this->root = FilesystemPath::normalize($root);
+        $absoluteExcludes = $relativeExcludes = [];
+        foreach ($excludes as $pattern) {
+            $pattern = str_replace('\\', '/', $pattern);
+            if (str_starts_with($pattern, '/') || preg_match('/^[a-zA-Z]:\//', $pattern)) {
+                $absoluteExcludes[] = $pattern;
+            } else {
+                $relativeExcludes[] = $pattern;
+            }
+        }
+        $this->absoluteExcludes = $absoluteExcludes;
+        $this->relativeExcludes = $relativeExcludes;
         $this->moduleRoots = $moduleRoots ?? [new DiscoveryRoot(FilesystemPath::directoryPrefix($root).'Module', $namespace.'Module\\')];
         $this->projectRoots = $projectRoots ?? [new DiscoveryRoot(FilesystemPath::directoryPrefix($root).'Project', $namespace.'Project\\')];
         $this->requiredRoots = array_fill_keys([...array_column($moduleRoots ?? [], 'path'), ...array_column($projectRoots ?? [], 'path')], true);
@@ -97,11 +113,13 @@ final readonly class DiscoveryOptions
     public function excluded(string $file): bool
     {
         $file = FilesystemPath::normalize($file);
-        if (PathMatcher::matches($file, $this->excludes) || (str_starts_with($file, FilesystemPath::directoryPrefix($this->root)) && PathMatcher::matches(substr($file, \strlen(FilesystemPath::directoryPrefix($this->root))), $this->excludes))) {
+        $prefix = FilesystemPath::directoryPrefix($this->root);
+        if (PathMatcher::matches($file, $this->absoluteExcludes)
+            || ($file !== $this->root && str_starts_with($file, $prefix) && PathMatcher::matches(substr($file, \strlen($prefix)), $this->relativeExcludes))) {
             return true;
         }
         foreach ([...$this->moduleRoots, ...$this->projectRoots] as $root) {
-            if ($root->contains($file) && PathMatcher::matches(substr($file, \strlen(FilesystemPath::directoryPrefix($root->path))), $root->excludes)) {
+            if ($file !== $root->path && $root->contains($file) && PathMatcher::matches(substr($file, \strlen(FilesystemPath::directoryPrefix($root->path))), $root->excludes)) {
                 return true;
             }
         }
