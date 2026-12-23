@@ -124,7 +124,7 @@ final readonly class ArchitectureReport
             $data = get_object_vars($project);
             if (null === $graph) {
                 $data['modules'] = null;
-                $data['hosts'] = array_map(static fn ($host): string => (string) $host, $config['projects'][$project->id]['hosts'] ?? []);
+                $data['hosts'] = array_values(array_filter($config['projects'][$project->id]['hosts'] ?? [], is_string(...)));
             }
             $projectData[] = $data;
         }

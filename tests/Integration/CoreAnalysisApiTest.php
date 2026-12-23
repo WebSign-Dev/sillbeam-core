@@ -94,6 +94,26 @@ final class CoreAnalysisApiTest extends TestCase
         }
     }
 
+    public function testNonStringYamlHostsAreDiagnosedAndNotExportedAsHostnames(): void
+    {
+        $source = new SourceWorkspace();
+        try {
+            $source->php('src/Project/Shop/ShopProject.php', '#[\Sillbeam\Core\Project\Attribute\SillbeamProject] final class ShopProject {}');
+            $source->write('config/packages/sillbeam.yaml', 'sillbeam: { projects: { shop: { hosts: [true, 123, "123"] } } }');
+            [$exit, $legacy] = $this->runCommand($source, ['command' => 'sillbeam:architecture', '--format' => 'json']);
+            self::assertSame(1, $exit);
+            self::assertSame(['project.host_invalid', 'project.host_invalid'], array_column($legacy['findings'], 'rule'));
+            self::assertSame(['123'], $legacy['projects'][0]['hosts']);
+
+            [$exit, $live] = $this->runCommand($source, ['command' => 'sillbeam:api', '--profile' => 'live']);
+            self::assertSame(1, $exit);
+            self::assertSame(2, $live['summary']['finding_count']);
+            self::assertSame(['123'], $live['architecture']['projects'][0]['hosts']);
+        } finally {
+            $source->remove();
+        }
+    }
+
     public function testApplicationWithoutDescriptorsHasACompleteEmptyArchitecture(): void
     {
         $source = new SourceWorkspace();

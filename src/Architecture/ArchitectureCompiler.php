@@ -307,10 +307,17 @@ final class ArchitectureCompiler
             }
         }
         foreach ($projects as $class => $project) {
-            $hosts = array_map(static fn (mixed $host): string => strtolower(trim((string) $host)), $config[$project->id]['hosts'] ?? []);
-            foreach ($hosts as $host) {
+            $hosts = [];
+            $context = ['project' => $project->class, 'file' => $project->descriptorFile];
+            foreach ($config[$project->id]['hosts'] ?? [] as $configuredHost) {
+                if (!\is_string($configuredHost)) {
+                    $type = get_debug_type($configuredHost);
+                    $findings->add(ArchitectureFinding::fromMessage('project.host_invalid', new CoreMessage('finding.project.host_invalid_type', ['id' => $project->id, 'type' => $type]), [...$context, 'type' => $type]));
+                    continue;
+                }
+                $hosts[] = $host = strtolower(trim($configuredHost));
                 if (str_ends_with($host, '.') || false === filter_var($host, \FILTER_VALIDATE_DOMAIN, \FILTER_FLAG_HOSTNAME)) {
-                    $findings->add(ArchitectureFinding::fromMessage('project.host_invalid', new CoreMessage('finding.project.host_invalid', ['id' => $project->id, 'host' => $host]), ['project' => $project->class, 'file' => $project->descriptorFile, 'host' => $host]));
+                    $findings->add(ArchitectureFinding::fromMessage('project.host_invalid', new CoreMessage('finding.project.host_invalid', ['id' => $project->id, 'host' => $host]), [...$context, 'host' => $host]));
                 }
             }
             $projects[$class] = new ProjectDefinition(

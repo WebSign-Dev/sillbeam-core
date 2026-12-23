@@ -19,7 +19,7 @@ use Sillbeam\Core\Project\ProjectDefinition;
 final class ArchitectureTest extends TestCase
 {
     #[DataProvider('invalidProjectHosts')]
-    public function testProjectHostsRejectInvalidHostnameLabels(string $host): void
+    public function testProjectHostsRejectInvalidHostnameValues(mixed $host): void
     {
         $project = new ProjectDefinition('shop', TestShopProject::class, '', [], [], '/tmp/Shop', '/tmp/Shop.php', 'Test\\Shop', [], []);
         try {
@@ -30,7 +30,7 @@ final class ArchitectureTest extends TestCase
         }
     }
 
-    /** @return iterable<string, array{string}> */
+    /** @return iterable<string, array{string|int|bool}> */
     public static function invalidProjectHosts(): iterable
     {
         yield 'internal whitespace' => ['shop example.org'];
@@ -40,6 +40,17 @@ final class ArchitectureTest extends TestCase
         yield 'fragment' => ['shop.example.org#typo'];
         yield 'leading hyphen' => ['-shop.example.org'];
         yield 'scheme' => ['https://shop.example.org'];
+        yield 'non-text boolean' => [true];
+        yield 'non-text integer' => [123];
+    }
+
+    public function testProjectHostsPreserveLiteralNumericLabelsAndNormalizeCase(): void
+    {
+        $project = new ProjectDefinition('shop', TestShopProject::class, '', [], [], '/tmp/Shop', '/tmp/Shop.php', 'Test\\Shop', [], []);
+        $compiled = (new ArchitectureCompiler())->compile($this->discoveryResult([], [$project->class => $project]), [
+            'projects' => ['shop' => ['hosts' => ['123', ' SHOP.Example.org ', 'xn--bcher-kva.example']]],
+        ]);
+        self::assertSame(['123', 'shop.example.org', 'xn--bcher-kva.example'], $compiled->projects[$project->class]->hosts);
     }
 
     public function testCompilerRejectsMalformedDependencyListsFromProgrammaticDefinitions(): void
