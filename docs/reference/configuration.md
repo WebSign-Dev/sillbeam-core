@@ -42,6 +42,8 @@ Patterns use `/`, `*` (one segment), `**` (recursive) and `?`. Global exclusions
 
 A relative exclusion such as `**/Fixtures/**` only matches within the source root. A leading slash or drive prefix anchors a global exclusion to the absolute path.
 
+The `SillbeamModule(dependencies: ...)` and `SillbeamProject(modules: ...)` attributes accept lists of non-empty descriptor class references. Empty lists are valid. Invalid list keys, types and empty entries produce an incomplete `discovery.descriptor_metadata` finding at the descriptor source. Architecture, Live and Analysis return exit code 2 for that finding.
+
 Service imports exclude `Entity/`, `Dto/`, `Tests/`, `Fixtures/` and `Migrations/` by default, directly under the Module/Project descriptor and at any nesting depth. These exclusions apply only to automatic service registration; discovery, routing and Doctrine retain their own configuration. An explicit `integrations.services.exclude` list replaces these defaults, so retain the development-directory patterns when customizing it. An empty list opts into importing all directories. If entities are placed under `Model`, add its service exclusion. Native Symfony attributes and explicit `services.yaml` remain available.
 
 Doctrine: `null` activates automatically when DoctrineBundle is registered; `true` requires it and fails without the bundle; `false` disables Sillbeam mappings. The shorthand `doctrine: false` is allowed. Only active modules are mapped automatically; direct Project entities are also mapped. Manual native mappings are preserved, even when they intentionally include excluded areas again.

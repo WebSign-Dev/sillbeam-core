@@ -9,6 +9,7 @@ from referencing import Registry, Resource
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--capabilities-stdin", action="store_true", help="also validate capabilities JSON from stdin")
+parser.add_argument("--legacy", type=Path, action="append", default=[], help="also validate a generated Legacy architecture report")
 parser.add_argument("--live", type=Path, action="append", default=[], help="also validate a generated Live document")
 parser.add_argument("--analysis", type=Path, action="append", default=[], help="also validate a generated Analysis document")
 parser.add_argument("--inventory", type=Path, action="append", default=[], help="also validate a standalone source inventory")
@@ -212,5 +213,13 @@ for path in args.inventory:
     inventory.validate(document)
     check_inventory(document)
     print(f"Generated inventory validated: {path.name}")
+
+if args.legacy:
+    schema = json.loads((root.parent / "architecture-report.schema.json").read_text())
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
+    for path in args.legacy:
+        validator.validate(json.loads(path.read_text()))
+        print(f"Generated Legacy architecture report validated: {path.name}")
 
 print("4 schemas and 3 examples validated (Draft 2020-12)")

@@ -43,10 +43,23 @@ final class ArchitectureCompiler
      * @internal candidate graphs are only for further analysis, never runtime use
      *
      * @param array<string, mixed> $config
+     *
+     * @throws ArchitectureValidationException if a programmatic catalog contains malformed descriptor lists
      */
     public function collect(DiscoveryResult $discovery, array $config, ArchitectureFindings $findings): CompiledArchitecture
     {
         $modules = $discovery->modules;
+        foreach ([...array_values($modules), ...array_values($discovery->projects)] as $descriptor) {
+            try {
+                if ($descriptor instanceof ModuleDefinition) {
+                    DescriptorClassList::validate($descriptor->dependencies, 'dependencies');
+                } else {
+                    DescriptorClassList::validate($descriptor->declaredModules, 'modules');
+                }
+            } catch (\InvalidArgumentException $error) {
+                throw ArchitectureValidationException::invalidDescriptorMetadata($descriptor->class, $descriptor->descriptorFile, $error);
+            }
+        }
         $this->validateIdentities($modules, $discovery->projects, $findings);
         $this->validateDependencies($modules, $findings);
         $this->validateCycles($modules, $findings);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sillbeam\Core\Module\Attribute;
 
+use Sillbeam\Core\Architecture\DescriptorClassList;
 use Sillbeam\Core\I18n\CoreError;
 
 /**
@@ -23,7 +24,7 @@ final readonly class SillbeamModule
      * @param string|null        $id           explicit lowercase ID matching [a-z][a-z0-9-]*, or null to derive it from the descriptor class
      * @param string             $description  human-readable catalog description
      *
-     * @throws \InvalidArgumentException if an explicit ID has invalid syntax
+     * @throws \InvalidArgumentException if the ID or dependency list is malformed
      */
     public function __construct(
         public ?string $id = null,
@@ -33,5 +34,6 @@ final readonly class SillbeamModule
         if (null !== $id && !preg_match('/^[a-z][a-z0-9-]*$/D', $id)) {
             throw CoreError::create(\InvalidArgumentException::class, 'error.discovery.module_id', ['id' => $id]);
         }
+        DescriptorClassList::validate($dependencies, 'dependencies');
     }
 }

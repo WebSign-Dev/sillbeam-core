@@ -9,6 +9,7 @@ use App\Module\Identity\IdentityModule;
 use PHPUnit\Framework\TestCase;
 use Sillbeam\Core\Architecture\ArchitectureCompiler;
 use Sillbeam\Core\Architecture\ArchitectureDiscovery;
+use Sillbeam\Core\Architecture\ArchitectureValidationException;
 use Sillbeam\Core\Architecture\DiscoveryOptions;
 use Sillbeam\Core\Architecture\DiscoveryResult;
 use Sillbeam\Core\Module\ModuleDefinition;
@@ -16,6 +17,34 @@ use Sillbeam\Core\Project\ProjectDefinition;
 
 final class ArchitectureTest extends TestCase
 {
+    public function testCompilerRejectsMalformedDependencyListsFromProgrammaticDefinitions(): void
+    {
+        $module = (new \ReflectionClass(ModuleDefinition::class))->newInstance('a', BillingModule::class, '', [1], true, '/tmp/A', '/tmp/A.php', 'Test\\A', [], []);
+
+        try {
+            (new ArchitectureCompiler())->compile($this->discoveryResult([$module->class => $module]), []);
+            self::fail('The compiler accepted a malformed dependency list.');
+        } catch (ArchitectureValidationException $error) {
+            self::assertFalse($error->result->isComplete());
+            self::assertSame('discovery.descriptor_metadata', $error->result->findings[0]->rule);
+            self::assertSame($module->descriptorFile, $error->result->findings[0]->context['file']);
+        }
+    }
+
+    public function testCompilerRejectsMalformedProjectSelectionsFromProgrammaticDefinitions(): void
+    {
+        $project = (new \ReflectionClass(ProjectDefinition::class))->newInstance('shop', TestShopProject::class, '', [null], [], '/tmp/Shop', '/tmp/Shop.php', 'Test\\Shop', [], []);
+
+        try {
+            (new ArchitectureCompiler())->compile($this->discoveryResult([], [$project->class => $project]), []);
+            self::fail('The compiler accepted a malformed Project selection.');
+        } catch (ArchitectureValidationException $error) {
+            self::assertFalse($error->result->isComplete());
+            self::assertSame('discovery.descriptor_metadata', $error->result->findings[0]->rule);
+            self::assertSame($project->descriptorFile, $error->result->findings[0]->context['file']);
+        }
+    }
+
     public function testDiscoversParameterlessDescriptorsWithoutSymfonyServices(): void
     {
         $root = \dirname(__DIR__).'/Fixtures/Application/src';

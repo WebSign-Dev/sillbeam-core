@@ -332,7 +332,7 @@ final class SourceInspector
 
             return $attributes[0]->newInstance();
         } catch (\Error|\ReflectionException|\InvalidArgumentException $error) {
-            throw ArchitectureValidationException::fatalMessage('discovery.descriptor_metadata', new CoreMessage('finding.discovery.descriptor_metadata.read', ['class' => $class, 'error' => CoreError::message($error)]), ['class' => $class, 'file' => $file], $error);
+            throw ArchitectureValidationException::invalidDescriptorMetadata($class, $file, $error, $reflection->getStartLine() ?: null);
         }
     }
 
