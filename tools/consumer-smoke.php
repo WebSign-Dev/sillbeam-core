@@ -31,7 +31,7 @@ if (isset($argv[4])) {
     exit(0);
 }
 
-consumerAssert('0.3.0' === InstalledVersions::getPrettyVersion('websign-dev/sillbeam-core'), 'Wrong simulated Core release version.');
+consumerAssert('0.4.x-dev' === InstalledVersions::getPrettyVersion('websign-dev/sillbeam-core'), 'Wrong Core development version.');
 consumerAssert(!InstalledVersions::isInstalled('phpunit/phpunit'), 'Root dev dependencies leaked into the consumer.');
 consumerAssert(!class_exists('Sillbeam\\Core\\Tests\\Support\\SourceWorkspace'), 'Root dev autoload leaked into the consumer.');
 consumerAssert(InstalledVersions::isInstalled('doctrine/doctrine-bundle') === ('1' === $withDoctrine), 'Unexpected Doctrine installation.');
