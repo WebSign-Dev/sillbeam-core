@@ -10,6 +10,7 @@ use Sillbeam\Core\Console\Doctor\DoctorCommand;
 use Sillbeam\Core\Console\Doctor\InstallationInspector;
 use Sillbeam\Core\Tests\Support\SourceWorkspace;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Yaml\Yaml;
 
 final class DoctorTest extends TestCase
@@ -37,6 +38,26 @@ final class DoctorTest extends TestCase
         $tester = $this->runDoctor();
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         self::assertSame($before, $this->snapshot());
+    }
+
+    public function testConfigurationRoleUsesItsProjectRelativePath(): void
+    {
+        $parent = new SourceWorkspace();
+        try {
+            $projectDir = $parent->directory.'/config/routes/application';
+            $this->source->write('config/services.yaml', "services:\n    App\\: {resource: '../src/'}\n");
+            (new Filesystem())->mirror($this->source->directory, $projectDir);
+
+            $tester = new CommandTester(new DoctorCommand($projectDir, 'test'));
+            self::assertSame(1, $tester->execute(['--format' => 'json']), $tester->getDisplay());
+            $report = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            $statuses = array_column($report['checks'], 'status', 'id');
+            self::assertSame('verified', $statuses['routing.import']);
+            self::assertSame('verified', $statuses['discovery.configuration']);
+            self::assertSame('action required', $statuses['services.imports']);
+        } finally {
+            $parent->remove();
+        }
     }
 
     public function testLiteralBundleRegistrationAndWebsiteRoutingAreVerified(): void
