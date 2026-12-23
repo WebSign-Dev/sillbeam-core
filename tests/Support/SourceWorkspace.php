@@ -14,10 +14,10 @@ final class SourceWorkspace
     private ClassLoader $loader;
     private Filesystem $filesystem;
 
-    public function __construct()
+    public function __construct(?string $namespace = null)
     {
         $this->directory = sys_get_temp_dir().'/sillbeam-source-'.bin2hex(random_bytes(6));
-        $this->namespace = 'SillbeamFixture'.bin2hex(random_bytes(6));
+        $this->namespace = $namespace ?? 'SillbeamFixture'.bin2hex(random_bytes(6));
         $this->filesystem = new Filesystem();
         $this->filesystem->mkdir($this->directory.'/src');
         $this->loader = new ClassLoader();

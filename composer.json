@@ -26,9 +26,9 @@
         "deptrac/deptrac": "^2.0",
         "doctrine/doctrine-bundle": "^3.3",
         "doctrine/orm": "^3.6",
-        "friendsofphp/php-cs-fixer": "^3.0",
+        "friendsofphp/php-cs-fixer": "^3.95.25",
         "phpdocumentor/shim": "^3.10",
-        "phpstan/phpstan": "^2.0",
+        "phpstan/phpstan": "^2.2.13",
         "phpunit/phpunit": "^12.0"
     },
     "autoload": {
@@ -51,6 +51,9 @@
     "suggest": {
         "doctrine/doctrine-bundle": "Enables automatic attribute mappings for active Sillbeam modules and projects."
     },
+    "conflict": {
+        "symfony/event-dispatcher-contracts": ">=2.5.0 <2.5.3 || >=3.0 <3.5"
+    },
     "config": {
         "sort-packages": true,
         "allow-plugins": {
@@ -72,11 +75,12 @@
         "branch-alias": {
             "dev-main": "0.4.x-dev",
             "dev-dev": "0.4.x-dev",
+            "dev-v0.4.x": "0.4.x-dev",
             "dev-dev-v0.4.x": "0.4.x-dev",
             "dev-dev-v0.3.x": "0.3.x-dev"
         }
     },
-    "homepage": "https://getsillbeam.websign.de/",
+    "homepage": "https://sillbeam.dev/",
     "support": {
         "issues": "https://github.com/WebSign-Dev/sillbeam-core/issues",
         "source": "https://github.com/WebSign-Dev/sillbeam-core",

@@ -5,13 +5,13 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
-        "websign-dev/sillbeam-core": "^0.3.0"
+        "websign-dev/sillbeam-core": "0.4.x-dev"
     },
     "repositories": [
         {
             "type": "path",
             "url": "../..",
-            "options": { "symlink": true, "versions": { "websign-dev/sillbeam-core": "0.3.0" } }
+            "options": { "symlink": true, "versions": { "websign-dev/sillbeam-core": "0.4.x-dev" } }
         }
     ],
     "autoload": {
@@ -19,6 +19,5 @@
             "ProjectApp\\": "src/"
         }
     },
-    "minimum-stability": "dev",
     "prefer-stable": true
 }

@@ -7,7 +7,11 @@ namespace Sillbeam\Core\I18n;
 /** Resolves the locale for human-facing output without changing API request defaults. */
 final readonly class LocaleResolver
 {
-    /** @param (\Closure(): ?string)|null $projectLocale Reads project configuration on demand. */
+    /**
+     * Configures locale resolution without reading the preference or project configuration.
+     *
+     * @param (\Closure(): ?string)|null $projectLocale optional project locale reader, invoked when no explicit or user locale is available
+     */
     public function __construct(private UserLocaleStore $userLocale, private ?\Closure $projectLocale = null)
     {
     }
@@ -18,6 +22,12 @@ final readonly class LocaleResolver
         return new self($store, static fn (): string => $locale);
     }
 
+    /**
+     * Selects the explicit locale, user preference, project locale or English in that order.
+     *
+     * @throws \InvalidArgumentException if the selected locale is unsupported
+     * @throws \RuntimeException         if the user preference is needed and cannot be read or is invalid
+     */
     public function resolve(?string $explicit = null): string
     {
         $locale = $explicit ?? $this->userLocale->read() ?? $this->projectLocale?->__invoke() ?? CoreTranslator::DEFAULT_LOCALE;

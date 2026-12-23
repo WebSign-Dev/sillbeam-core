@@ -11,12 +11,20 @@ use Sillbeam\Core\Architecture\PersistentSourceIndex;
 use Sillbeam\Core\Architecture\SourceInspector;
 use Sillbeam\Core\Architecture\SourceInventoryEvidence;
 
-/** @api Collects a document from a single run of Core's existing analyzer. */
+/**
+ * Collects a document from a single run of Core's existing analyzer.
+ *
+ * @api
+ */
 final readonly class CoreDataProvider implements CoreDataProviderInterface
 {
     /**
-     * @param CoreDataConfiguration|\Closure(): CoreDataConfiguration $configuration
-     * @param string|\Closure(): string|null                          $projectDir
+     * Configures collection for one application without resolving it or running analysis.
+     *
+     * @param CoreDataConfiguration|\Closure(): CoreDataConfiguration $configuration resolved input or a callback used when collecting or inspecting sources
+     * @param string|\Closure(): string|null                          $projectDir    Optional early application directory for Analysis evidence. Null uses the resolved configuration when available.
+     * @param string                                                  $environment   application environment used for Analysis Doctor checks
+     * @param string|null                                             $kernelFile    optional kernel source path for Analysis evidence and Doctor
      */
     public function __construct(
         private CoreDataConfiguration|\Closure $configuration,
@@ -26,7 +34,11 @@ final readonly class CoreDataProvider implements CoreDataProviderInterface
     ) {
     }
 
-    /** @return list<CoreDataProfile> */
+    /**
+     * Lists the profiles supported by the installed provider.
+     *
+     * @return list<CoreDataProfile>
+     */
     public static function supportedProfiles(): array
     {
         return CoreDataProfile::cases();
@@ -65,7 +77,11 @@ final readonly class CoreDataProvider implements CoreDataProviderInterface
         return (new CoreDataAssembler($request, $projectDir))->assemble($result, $input, $duration, $analyzedAt, $failure, $inventory, $inputs, $this->environment, $this->kernelFile);
     }
 
-    /** @return array{data: CoreDataObject, status: string, errors: list<array{code: string, path: ?string}>} */
+    /**
+     * Inspects PHP source inventory without running architecture rules or evaluating descriptor attributes.
+     *
+     * @return array{data: CoreDataObject, status: string, errors: list<array{code: string, path: ?string}>}
+     */
     public function inspectSources(): array
     {
         $evidence = new SourceInventoryEvidence();

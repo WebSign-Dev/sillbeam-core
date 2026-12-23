@@ -13,7 +13,7 @@
 
 **A modular architecture layer for scalable, maintainable Symfony applications.**
 
-[Website](https://getsillbeam.websign.de/) · [Quick start](#quick-start) · [CLI demo](#cli-demo) · [Documentation](docs/README.md) · [v0.4.0 release notes](docs/releases/0.4.0.md) · [Report an issue][issues-url]
+[Website](https://sillbeam.dev/) · [Quick start](#quick-start) · [CLI demo](#cli-demo) · [Documentation](docs/README.md) · [v0.4.0 release notes](docs/releases/0.4.0.md) · [Report an issue][issues-url]
 
 </div>
 

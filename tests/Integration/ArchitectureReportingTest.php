@@ -6,6 +6,7 @@ namespace Sillbeam\Core\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use Sillbeam\Core\Console\Application;
+use Sillbeam\Core\Tests\Support\ConsoleOutput;
 use Sillbeam\Core\Tests\Support\SourceWorkspace;
 use Sillbeam\Core\Tests\Support\TestApplicationKernel;
 use Symfony\Component\Console\Tester\ApplicationTester;
@@ -409,7 +410,8 @@ CODE));
     {
         $this->module('A');
         $mail = $this->source->php('src/Service/MailService.php', 'class MailService {}');
-        $this->source->php('src/Module/A/Consumer.php', 'class Consumer { public function __construct(public \\'.$mail.' $mail, public \\Psr\\Log\\LoggerInterface $logger) {} }');
+        $consumerFile = 'src/Module/A/VeryLongDirectoryNameForTheConsumerReferenceLocation/Consumer.php';
+        $this->source->php($consumerFile, 'class Consumer { public function __construct(public \\'.$mail.' $mail, public \\Psr\\Log\\LoggerInterface $logger) {} }');
         [$code, $json] = $this->runReport('json');
         self::assertSame(0, $code);
         $data = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
@@ -424,7 +426,7 @@ CODE));
         [, $text] = $this->runReport('text', ['--couplings' => true, '-v' => true]);
         self::assertStringContainsString('APPLICATION COUPLINGS', $text);
         self::assertStringContainsString($mail, $text);
-        self::assertStringContainsString('Consumer.php:1', $text);
+        self::assertStringContainsString($this->source->directory.'/'.$consumerFile.':1', ConsoleOutput::joinWrappedLines($text));
         $application = new Application(new TestApplicationKernel($this->source));
         $application->setAutoExit(false);
         self::assertSame(0, (new ApplicationTester($application))->run(['command' => 'sillbeam:report']));

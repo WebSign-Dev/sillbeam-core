@@ -12,7 +12,9 @@ namespace Sillbeam\Core\Kernel\Runtime;
 interface KernelInformationInterface
 {
     /**
-     * Returns application/environment/version metadata and discovered/active module counts.
+     * Returns application, environment, and version metadata.
+     * The optional `modules` count is the discovered catalog size.
+     * The legacy `modules_enabled` key counts modules active in the runtime graph.
      *
      * @return array<string, string|int>
      */

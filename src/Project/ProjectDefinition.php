@@ -17,15 +17,15 @@ final readonly class ProjectDefinition
      * Creates a catalog snapshot without validating selections, paths or hosts.
      *
      * @param class-string       $class                 project descriptor class used as the catalog key
-     * @param list<class-string> $declaredModules       explicit shared-module selections from the Project attribute
-     * @param list<class-string> $modules               compiled graph including private modules and transitive dependencies
-     * @param list<string>       $hosts                 normalized exact hostnames in configured order; empty for an unrestricted single Project
-     * @param list<string>       $controllerDirectories project-owned controller directories, excluding private-module directories
-     * @param list<string>       $entityDirectories     project-owned entity directories, excluding private-module directories
-     * @param string             $id                    globally unique Project ID
-     * @param string             $description           human-readable descriptor description
-     * @param string             $directory             normalized Project directory
-     * @param string             $descriptorFile        descriptor PHP source path
+     * @param list<class-string> $declaredModules       descriptor classes of shared modules explicitly selected by the Project attribute
+     * @param list<class-string> $modules               Active module classes in the compiled Project graph, including private modules and transitive dependencies. Empty before compilation or if no modules are active.
+     * @param list<string>       $hosts                 Normalized exact hostnames in configured order. In a validated graph an empty list denotes an unrestricted single Project.
+     * @param list<string>       $controllerDirectories Project-owned controller directories outside private-module directories. May be empty.
+     * @param list<string>       $entityDirectories     Project-owned entity directories outside private-module directories. May be empty.
+     * @param string             $id                    project ID, unique across the application in a validated catalog
+     * @param string             $description           Human-readable descriptor description. May be empty.
+     * @param string             $directory             normalized Project directory used as the ownership boundary
+     * @param string             $descriptorFile        PHP source path of the Project descriptor
      * @param string             $namespace             project namespace without a trailing separator
      */
     public function __construct(

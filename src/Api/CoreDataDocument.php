@@ -13,10 +13,34 @@ use Sillbeam\Core\I18n\CoreError;
  */
 final readonly class CoreDataDocument implements \JsonSerializable
 {
-    /** @var list<CoreDataObject> */
+    /**
+     * Technical collection and export problems. Empty when none are recorded.
+     *
+     * @var list<CoreDataObject>
+     */
     public array $errors;
 
-    /** @param list<CoreDataObject> $errors */
+    /**
+     * Stores a snapshot with the sections required by its profile.
+     *
+     * @param CoreDataRequest      $request         profile, schema version and locale selection for the snapshot
+     * @param CoreDataObject       $metadata        Run identity, tool versions, UTC analysis timestamp and fingerprint when available. Duration measures the base analysis in milliseconds and excludes export work.
+     * @param CoreDataObject       $i18n            default, available and included locales, the requested locale and any translation fallbacks
+     * @param CoreDataObject       $analysis        architecture verdict and analysis completeness, independent of export completeness
+     * @param CoreDataObject       $export          overall availability of the document's required evidence
+     * @param CoreDataObject       $completeness    per-domain status for the selected profile: complete, partial, unavailable or not_collected for an intentionally skipped domain
+     * @param CoreDataObject       $summary         Counts of emitted catalog entries, findings, diagnoses and source references. Incomplete domains have no overall inventory total here.
+     * @param CoreDataObject       $architecture    available module and Project catalogs, with unknown activation represented explicitly
+     * @param CoreDataObject       $diagnostics     findings and their grouped diagnoses, limited to available evidence
+     * @param CoreDataObject       $references      observed source references to modules and to application classes
+     * @param list<CoreDataObject> $errors          technical collection or export problems, separate from architecture findings
+     * @param CoreDataObject       $extensions      Reserved map for document extensions. The provider emits an empty object.
+     * @param CoreDataObject|null  $graph           Analysis graph with validation_state set to validated, evidence_only or unavailable. Null for Live.
+     * @param CoreDataObject|null  $sourceInventory Analysis source directories, files and symbols collected within scope. Null for Live.
+     * @param CoreDataObject|null  $doctor          Analysis installation checks and their outcome. Null for Live.
+     *
+     * @throws \InvalidArgumentException if the Analysis-only sections do not match the request's profile
+     */
     public function __construct(
         public CoreDataRequest $request,
         public CoreDataObject $metadata,
@@ -42,7 +66,11 @@ final readonly class CoreDataDocument implements \JsonSerializable
         $this->errors = array_map(static fn (CoreDataObject $error): CoreDataObject => $error, array_values($errors));
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * Emits the snapshot with the selected schema version and only the sections defined for its profile.
+     *
+     * @return array<string, mixed>
+     */
     public function jsonSerialize(): array
     {
         $data = [

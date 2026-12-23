@@ -10,6 +10,7 @@ use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use Sillbeam\Core\Architecture\DiscoveryOptionsResolver;
+use Sillbeam\Core\Architecture\FilesystemPath;
 use Sillbeam\Core\DependencyInjection\Configuration;
 use Sillbeam\Core\I18n\CoreError;
 use Sillbeam\Core\I18n\CoreTranslator;
@@ -30,7 +31,7 @@ final class InstallationInspector
      */
     public function projectLocale(string $directory, string $environment): ?string
     {
-        $config = $directory.'/config';
+        $config = FilesystemPath::directoryPrefix($directory).'config';
         $packages = [...(glob($config.'/packages/*.yaml') ?: []), ...(glob($config.'/packages/'.$environment.'/*.yaml') ?: [])];
         if (is_file($config.'/services.yaml')) {
             $packages[] = $config.'/services.yaml';
@@ -55,6 +56,8 @@ final class InstallationInspector
     /** @return list<array{id: string, label: string, status: string, detail: string}> */
     public function inspect(string $directory, string $environment, ?string $kernelFile = null, CoreTranslator $translator = new CoreTranslator(), bool $safeErrors = false): array
     {
+        $directory = FilesystemPath::normalize(false !== ($real = realpath($directory)) ? $real : $directory);
+        $projectPrefix = FilesystemPath::directoryPrefix($directory);
         $renderError = static function (\Throwable $error) use ($translator, $safeErrors): string {
             if (!$safeErrors || $translator->isCaptured($error->getMessage()) || CoreError::message($error) instanceof \Sillbeam\Core\I18n\CoreMessage) {
                 return CoreError::render($error, $translator);
@@ -69,19 +72,20 @@ final class InstallationInspector
         foreach (['bundle.registration', 'console.adapter'] as $id) {
             $label = $translator->text('doctor.check.'.$id);
             try {
-                $nodes = $this->php($directory.('bundle.registration' === $id ? '/config/bundles.php' : '/bin/console'), $translator);
+                $nodes = $this->php($projectPrefix.('bundle.registration' === $id ? 'config/bundles.php' : 'bin/console'), $translator);
                 if ('bundle.registration' === $id) {
-                    if (1 !== \count($nodes) || !$nodes[0] instanceof Node\Stmt\Return_ || !$nodes[0]->expr instanceof Node\Expr\Array_) {
+                    $bundleList = $this->literalBundleList($nodes);
+                    if (null === $bundleList) {
                         throw new \RuntimeException($translator->text('doctor.bundle.dynamic'));
                     }
                     $enabled = false;
-                    foreach ($nodes[0]->expr->items as $item) {
+                    foreach ($bundleList->items as $item) {
                         if (null === $item || !$item->key instanceof Node\Expr\ClassConstFetch || !$item->key->class instanceof Node\Name || !$item->key->name instanceof Node\Identifier || 'class' !== strtolower($item->key->name->toString()) || $item->unpack || !$item->value instanceof Node\Expr\Array_) {
                             throw new \RuntimeException($translator->text('doctor.bundle.non_literal'));
                         }
                         $flags = [];
                         foreach ($item->value->items as $flag) {
-                            if (null === $flag || !$flag->key instanceof Node\Scalar\String_ || !$flag->value instanceof Node\Expr\ConstFetch || !\in_array(strtolower($flag->value->name->toString()), ['true', 'false'], true)) {
+                            if (null === $flag || $flag->unpack || $flag->byRef || !$flag->key instanceof Node\Scalar\String_ || !$flag->value instanceof Node\Expr\ConstFetch || !\in_array(strtolower($flag->value->name->toString()), ['true', 'false'], true)) {
                                 throw new \RuntimeException($translator->text('doctor.bundle.dynamic_flag'));
                             }
                             $flags[$flag->key->value] = 'true' === strtolower($flag->value->name->toString());
@@ -107,7 +111,7 @@ final class InstallationInspector
         }
         $kernelKnown = false;
         try {
-            $nodes = $this->php($kernelFile ?? $directory.'/src/Kernel.php', $translator);
+            $nodes = $this->php($kernelFile ?? $projectPrefix.'src/Kernel.php', $translator);
             if (!$this->standardKernel($nodes)) {
                 throw new \RuntimeException($translator->text('doctor.configuration.kernel_unknown'));
             }
@@ -119,12 +123,12 @@ final class InstallationInspector
         $documents = [];
         $unknown = ['route' => !$kernelKnown, 'discovery' => !$kernelKnown, 'service' => !$kernelKnown];
         try {
-            $configDir = $directory.'/config';
+            $configDir = $projectPrefix.'config';
             if (!is_dir($configDir)) {
                 throw new \RuntimeException($translator->text('doctor.configuration.missing'));
             }
             foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($configDir, \FilesystemIterator::SKIP_DOTS)) as $file) {
-                $path = $file->getPathname();
+                $path = FilesystemPath::normalize($file->getPathname());
                 $relative = substr($path, \strlen($configDir) + 1);
                 if ($file->isLink() && $file->isDir() && preg_match('~^(?:packages|routes)(?:/'.preg_quote($environment, '~').')?$~D', $relative)) {
                     if (str_starts_with($relative, 'routes')) {
@@ -161,8 +165,13 @@ final class InstallationInspector
                         if (\is_string($key) && str_starts_with($key, 'when@')) {
                             unset($data[$key]);
                             if ('when@'.$environment === $key) {
-                                // Avoid guessing Symfony merge/override order.
-                                $this->markUnknown($unknown, $routing);
+                                if ($routing && \is_array($overlay) && [] === array_intersect_key($data, $overlay)
+                                    && !array_any(array_keys($overlay), static fn (int|string $name): bool => \is_string($name) && str_starts_with($name, 'when@'))) {
+                                    $data += $overlay;
+                                } else {
+                                    // Avoid guessing the order of configuration merges or route overrides.
+                                    $this->markUnknown($unknown, $routing);
+                                }
                             }
                         }
                     }
@@ -172,7 +181,7 @@ final class InstallationInspector
                     if (isset($data['imports'])) {
                         $this->markUnknown($unknown, $routing);
                     }
-                    $documents[$path] = $data;
+                    $documents[$path] = ['routing' => $routing, 'data' => $data];
                 } catch (\Throwable $error) {
                     $this->markUnknown($unknown, $routing);
                     $add('configuration.files', $translator->text('doctor.check.configuration.files'), 'not verified', $translator->text('doctor.configuration.review_named', ['file' => $relative, 'error' => $renderError($error)]));
@@ -185,8 +194,8 @@ final class InstallationInspector
         $routeImports = [];
         $routeUnknown = $unknown['route'];
         $routeNames = [];
-        foreach ($documents as $path => $data) {
-            if (!preg_match('~/config/routes(?:/|\.ya?ml$)~', $path)) {
+        foreach ($documents as $path => ['routing' => $routing, 'data' => $data]) {
+            if (!$routing) {
                 continue;
             }
             foreach ($data as $name => $entry) {
@@ -199,11 +208,11 @@ final class InstallationInspector
                 } elseif ('sillbeam' === ($entry['type'] ?? null)) {
                     // The loader ignores resource; require an import rather than a route definition.
                     if (isset($entry['resource']) && !isset($entry['path']) && ['resource', 'type'] === array_values(array_intersect(['resource', 'type'], array_keys($entry))) && 2 === \count($entry)) {
-                        $routeImports[] = substr($path, \strlen($directory) + 1).': '.$name;
+                        $routeImports[] = substr($path, \strlen($projectPrefix)).': '.$name;
                     } else {
                         $routeUnknown = true;
                     }
-                } elseif (isset($entry['resource']) && 'attribute' !== ($entry['type'] ?? null)) {
+                } elseif (isset($entry['resource']) && 'attribute' !== ($entry['type'] ?? null) && !$this->isBuiltInRouteImport($entry)) {
                     $routeUnknown = true;
                 }
             }
@@ -222,8 +231,8 @@ final class InstallationInspector
             }
             $configs = [];
             $discoveryDeclarations = 0;
-            foreach ($documents as $path => $data) {
-                if (!preg_match('~/config/routes(?:/|\.yaml$)~', $path) && isset($data['sillbeam'])) {
+            foreach ($documents as ['routing' => $routing, 'data' => $data]) {
+                if (!$routing && isset($data['sillbeam'])) {
                     $configs[] = $data['sillbeam'];
                     if (isset($data['sillbeam']['discovery']) && ++$discoveryDeclarations > 1) {
                         throw new \RuntimeException($translator->text('doctor.discovery.merge_order'));
@@ -244,16 +253,16 @@ final class InstallationInspector
         $serviceUnknown = $unknown['service'] || null === $options;
         $overlaps = [];
         $serviceIds = [];
-        foreach ($documents as $path => $data) {
-            if (preg_match('~/config/routes(?:/|\.yaml$)~', $path)) {
+        foreach ($documents as ['routing' => $routing, 'data' => $data]) {
+            if ($routing) {
                 continue;
             }
             foreach (array_keys($data['services'] ?? []) as $id) {
                 $serviceIds[$id] = ($serviceIds[$id] ?? 0) + 1;
             }
         }
-        foreach ($documents as $path => $data) {
-            if (preg_match('~/config/routes(?:/|\.yaml$)~', $path)) {
+        foreach ($documents as $path => ['routing' => $routing, 'data' => $data]) {
+            if ($routing) {
                 continue;
             }
             foreach ($data['services'] ?? [] as $id => $service) {
@@ -272,6 +281,7 @@ final class InstallationInspector
                     $serviceUnknown = true;
                     continue;
                 }
+                $resourcePrefix = FilesystemPath::directoryPrefix($resource);
                 $excludes = [];
                 $excludeUnknown = false;
                 foreach ((array) ($service['exclude'] ?? []) as $exclude) {
@@ -283,20 +293,22 @@ final class InstallationInspector
                     }
                 }
                 foreach (null === $options ? [] : [...$options->moduleRoots, ...$options->projectRoots] as $root) {
-                    if (!str_starts_with($root->path.'/', rtrim($resource, '/').'/') && !str_starts_with(rtrim($resource, '/').'/', $root->path.'/')) {
+                    $rootPrefix = FilesystemPath::directoryPrefix($root->path);
+                    if (!str_starts_with($rootPrefix, $resourcePrefix) && !str_starts_with($resourcePrefix, $rootPrefix)) {
                         continue;
                     }
                     $excluded = false;
                     foreach ($excludes as $excludePath) {
-                        if (str_starts_with($root->path.'/', rtrim($excludePath, '/').'/') || str_starts_with(rtrim($resource, '/').'/', rtrim($excludePath, '/').'/')) {
+                        $excludePrefix = FilesystemPath::directoryPrefix($excludePath);
+                        if (str_starts_with($rootPrefix, $excludePrefix) || str_starts_with($resourcePrefix, $excludePrefix)) {
                             $excluded = true;
                         }
                     }
                     if (!$excluded && !$excludeUnknown) {
-                        $key = substr($path, \strlen($directory) + 1).': '.$id;
-                        $overlaps[$key][] = str_starts_with($root->path, rtrim($directory, '/').'/')
-                            ? '%kernel.project_dir%'.substr($root->path, \strlen(rtrim($directory, '/'))).'/'
-                            : rtrim($root->path, '/').'/';
+                        $key = substr($path, \strlen($projectPrefix)).': '.$id;
+                        $overlaps[$key][] = str_starts_with($root->path, $projectPrefix)
+                            ? '%kernel.project_dir%/'.substr($rootPrefix, \strlen($projectPrefix))
+                            : $rootPrefix;
                     }
                 }
             }
@@ -313,6 +325,37 @@ final class InstallationInspector
         }
 
         return $checks;
+    }
+
+    /** @param array<array-key, mixed> $entry */
+    private function isBuiltInRouteImport(array $entry): bool
+    {
+        return ['resource' => 'routing.controllers'] === $entry
+            || (2 === \count($entry) && '@FrameworkBundle/Resources/config/routing/errors.php' === ($entry['resource'] ?? null)
+                && '/_error' === ($entry['prefix'] ?? null));
+    }
+
+    /** @param array<Node> $nodes */
+    private function literalBundleList(array $nodes): ?Node\Expr\Array_
+    {
+        $return = array_pop($nodes);
+        if (!$return instanceof Node\Stmt\Return_ || !$return->expr instanceof Node\Expr\Array_) {
+            return null;
+        }
+        foreach ($nodes as $index => $node) {
+            if ($node instanceof Node\Stmt\Use_ || $node instanceof Node\Stmt\GroupUse || $node instanceof Node\Stmt\Nop) {
+                continue;
+            }
+            if (0 === $index && $node instanceof Node\Stmt\Declare_ && null === $node->stmts && 1 === \count($node->declares)
+                && 'strict_types' === $node->declares[0]->key->toLowerString() && $node->declares[0]->value instanceof Node\Scalar\Int_
+                && \in_array($node->declares[0]->value->value, [0, 1], true)) {
+                continue;
+            }
+
+            return null;
+        }
+
+        return $return->expr;
     }
 
     /** @param array<Node> $nodes */
@@ -461,22 +504,14 @@ final class InstallationInspector
         if (!\is_string($value)) {
             return null;
         }
-        $value = str_replace('%kernel.project_dir%', $project, $value);
+        $value = FilesystemPath::normalize(str_replace('%kernel.project_dir%', $project, $value));
         if (false !== strpbrk($value, '%*?{}![]')) {
             return null;
         }
-        $path = str_starts_with($value, '/') ? $value : $base.'/'.$value;
-        $parts = [];
-        foreach (explode('/', $path) as $part) {
-            if ('..' === $part) {
-                array_pop($parts);
-            } elseif ('' !== $part && '.' !== $part) {
-                $parts[] = $part;
-            }
-        }
-        $path = '/'.implode('/', $parts);
+        $absolute = str_starts_with($value, '/') || preg_match('/^[a-zA-Z]:\//', $value);
+        $path = FilesystemPath::canonicalize($absolute ? $value : FilesystemPath::directoryPrefix($base).$value);
 
-        return false !== ($real = realpath($path)) ? $real : $path;
+        return FilesystemPath::normalize(false !== ($real = realpath($path)) ? $real : $path);
     }
 
     /**

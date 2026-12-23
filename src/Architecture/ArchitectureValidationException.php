@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sillbeam\Core\Architecture;
 
+use Sillbeam\Core\I18n\CoreError;
 use Sillbeam\Core\I18n\CoreMessage;
 use Sillbeam\Core\I18n\CoreTranslator;
 
@@ -19,7 +20,7 @@ final class ArchitectureValidationException extends \LogicException
     /**
      * Builds a multiline message from all findings and preserves the previous exception.
      *
-     * @param ArchitectureAnalysisResult $result   rejected result with all available evidence
+     * @param ArchitectureAnalysisResult $result   rejected analysis result with the available findings and discovery evidence
      * @param \Throwable|null            $previous original parser, descriptor or execution failure
      */
     public function __construct(public readonly ArchitectureAnalysisResult $result, ?\Throwable $previous = null)
@@ -57,5 +58,27 @@ final class ArchitectureValidationException extends \LogicException
     public static function fatalMessage(string $rule, CoreMessage $message, array $context = [], ?\Throwable $previous = null): self
     {
         return new self(new ArchitectureAnalysisResult([ArchitectureFinding::fromMessage($rule, $message, $context, 'fatal')], cause: $previous), $previous);
+    }
+
+    /** @internal */
+    public static function invalidDescriptorMetadata(string $class, string $file, \Throwable $error, ?int $line = null): self
+    {
+        $message = CoreError::message($error);
+        $context = ['class' => $class, 'file' => $file];
+        if (null !== $line) {
+            $context['line'] = $line;
+        }
+
+        // List errors contain only the known argument name and index, so they can be exported.
+        if ($message instanceof CoreMessage && \in_array($message->key, ['error.discovery.descriptor_list', 'error.discovery.descriptor_list_element'], true)) {
+            return self::fatalMessage('discovery.descriptor_metadata', $message, $context, $error);
+        }
+
+        return self::fatalMessage(
+            'discovery.descriptor_metadata',
+            new CoreMessage('finding.discovery.descriptor_metadata.read', ['class' => $class, 'error' => $message]),
+            $context,
+            $error,
+        );
     }
 }

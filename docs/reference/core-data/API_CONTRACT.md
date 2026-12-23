@@ -147,6 +147,13 @@ Apply priority `4 > 2 > 3 > 1 > 0`. Codes `0..3` always produce exactly one vali
 
 Dedicated PHP tests and, where appropriate, validators check the following rules.
 
+Generate shared IDE acceptance fixtures from a checked-out revision with
+`php tools/generate-ide-contract-fixtures.php build/docs/ide-contracts "$(git rev-parse HEAD)"`.
+Use a new output directory. Run
+`python3 tools/test-core-data-schemas.py --ide-contracts build/docs/ide-contracts`
+to verify the manifest hashes, exit codes, schema and semantic expectations.
+The manifest marks deliberate malformed reports as rejected examples.
+
 1. `findings[i].index == i` and Doctor `checks[i].index == i`. Doctor IDs may repeat.
 2. Each `summary.*_count` matches the length of its emitted array. Source inventory counts match the emitted directories, files, PHP files, and symbols.
 3. Module and Project `class` values are unique within their respective catalogs. `project` and `project_states.project_class` refer to cataloged Projects when that domain is complete.

@@ -43,10 +43,23 @@ final class ArchitectureCompiler
      * @internal candidate graphs are only for further analysis, never runtime use
      *
      * @param array<string, mixed> $config
+     *
+     * @throws ArchitectureValidationException if a programmatic catalog contains malformed descriptor lists
      */
     public function collect(DiscoveryResult $discovery, array $config, ArchitectureFindings $findings): CompiledArchitecture
     {
         $modules = $discovery->modules;
+        foreach ([...array_values($modules), ...array_values($discovery->projects)] as $descriptor) {
+            try {
+                if ($descriptor instanceof ModuleDefinition) {
+                    DescriptorClassList::validate($descriptor->dependencies, 'dependencies');
+                } else {
+                    DescriptorClassList::validate($descriptor->declaredModules, 'modules');
+                }
+            } catch (\InvalidArgumentException $error) {
+                throw ArchitectureValidationException::invalidDescriptorMetadata($descriptor->class, $descriptor->descriptorFile, $error);
+            }
+        }
         $this->validateIdentities($modules, $discovery->projects, $findings);
         $this->validateDependencies($modules, $findings);
         $this->validateCycles($modules, $findings);
@@ -294,10 +307,17 @@ final class ArchitectureCompiler
             }
         }
         foreach ($projects as $class => $project) {
-            $hosts = array_map(static fn (mixed $host): string => strtolower(trim((string) $host)), $config[$project->id]['hosts'] ?? []);
-            foreach ($hosts as $host) {
-                if ('' === $host || str_contains($host, '://') || str_contains($host, '*') || str_contains($host, '/') || str_contains($host, ':')) {
-                    $findings->add(ArchitectureFinding::fromMessage('project.host_invalid', new CoreMessage('finding.project.host_invalid', ['id' => $project->id, 'host' => $host]), ['project' => $project->class, 'file' => $project->descriptorFile, 'host' => $host]));
+            $hosts = [];
+            $context = ['project' => $project->class, 'file' => $project->descriptorFile];
+            foreach ($config[$project->id]['hosts'] ?? [] as $configuredHost) {
+                if (!\is_string($configuredHost)) {
+                    $type = get_debug_type($configuredHost);
+                    $findings->add(ArchitectureFinding::fromMessage('project.host_invalid', new CoreMessage('finding.project.host_invalid_type', ['id' => $project->id, 'type' => $type]), [...$context, 'type' => $type]));
+                    continue;
+                }
+                $hosts[] = $host = strtolower(trim($configuredHost));
+                if (str_ends_with($host, '.') || false === filter_var($host, \FILTER_VALIDATE_DOMAIN, \FILTER_FLAG_HOSTNAME)) {
+                    $findings->add(ArchitectureFinding::fromMessage('project.host_invalid', new CoreMessage('finding.project.host_invalid', ['id' => $project->id, 'host' => $host]), [...$context, 'host' => $host]));
                 }
             }
             $projects[$class] = new ProjectDefinition(

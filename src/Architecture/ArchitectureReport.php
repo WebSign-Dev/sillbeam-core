@@ -23,7 +23,7 @@ final readonly class ArchitectureReport
     /**
      * Stores a schema-versioned scalar report; callers normally use fromAnalysis() or unavailable().
      *
-     * @param array<string, mixed> $data         schema-version-1 report data including status, findings and module/Project catalogs
+     * @param array<string, mixed> $data         scalar Legacy schema version 1 payload, including verdict, completeness, findings and available module and Project catalogs
      * @param array<string, mixed> $presentation internal scalar view, never serialized to JSON
      */
     public function __construct(public array $data, /** @internal Scalar view used only by Core renderers. */ public array $presentation = [])
@@ -124,7 +124,7 @@ final readonly class ArchitectureReport
             $data = get_object_vars($project);
             if (null === $graph) {
                 $data['modules'] = null;
-                $data['hosts'] = array_map(static fn ($host): string => (string) $host, $config['projects'][$project->id]['hosts'] ?? []);
+                $data['hosts'] = array_values(array_filter($config['projects'][$project->id]['hosts'] ?? [], is_string(...)));
             }
             $projectData[] = $data;
         }

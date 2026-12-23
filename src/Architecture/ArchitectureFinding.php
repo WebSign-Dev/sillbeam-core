@@ -20,10 +20,10 @@ final readonly class ArchitectureFinding
     /**
      * Creates a finding; canonical ordering and deduplication happen in the analysis result.
      *
-     * @param array<string, string|int|null> $context
-     * @param 'error'|'fatal'                $severity
-     * @param string                         $rule     Stable rule identifier, for example dependency.cycle.
-     * @param string                         $message  human-readable explanation without terminal formatting
+     * @param array<string, string|int|null> $context  Rule-specific evidence, such as a descriptor class, file or one-based line. May be empty.
+     * @param 'error'|'fatal'                $severity An error permits independent checks. A fatal finding marks the analysis incomplete.
+     * @param string                         $rule     Stable rule identifier, such as dependency.cycle.
+     * @param string                         $message  human-readable explanation used when no localizable resource is attached
      */
     public function __construct(
         public string $rule,
@@ -43,6 +43,7 @@ final readonly class ArchitectureFinding
         return new self($rule, $resource->render(), $context, $severity, $resource);
     }
 
+    /** Renders the finding in the selected locale when it has a resource, otherwise returns the stored message. */
     public function localizedMessage(CoreTranslator $translator): string
     {
         return ($this->resource ?? null)?->render($translator) ?? $this->message;

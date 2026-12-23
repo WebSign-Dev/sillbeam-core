@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sillbeam\Core\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sillbeam\Core\Api\CoreDataJsonSerializer;
 use Sillbeam\Core\Api\CoreDataProvider;
@@ -17,6 +18,124 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 
 final class CoreAnalysisApiTest extends TestCase
 {
+    #[DataProvider('invalidDescriptorLists')]
+    public function testMalformedDescriptorListsProduceLocatedUnavailableReports(string $attribute, string $value): void
+    {
+        $source = new SourceWorkspace();
+        try {
+            $isModule = 'dependencies' === $attribute;
+            $file = $isModule ? 'src/Module/Broken/BrokenModule.php' : 'src/Project/Broken/BrokenProject.php';
+            $class = $source->php($file, $isModule
+                ? '#[\Sillbeam\Core\Module\Attribute\SillbeamModule(dependencies: '.$value.')] final class BrokenModule {}'
+                : '#[\Sillbeam\Core\Project\Attribute\SillbeamProject(modules: '.$value.')] final class BrokenProject {}');
+
+            [$exit, $legacy] = $this->runCommand($source, ['command' => 'sillbeam:architecture', '--format' => 'json']);
+            self::assertSame(2, $exit);
+            self::assertSame('unavailable', $legacy['status']);
+            self::assertFalse($legacy['valid']);
+            self::assertFalse($legacy['complete']);
+            self::assertSame('discovery.descriptor_metadata', $legacy['findings'][0]['rule']);
+            self::assertSame($class, $legacy['findings'][0]['context']['class']);
+            self::assertSame($source->directory.'/'.$file, $legacy['findings'][0]['context']['file']);
+
+            foreach (['live', 'analysis'] as $profile) {
+                [$exit, $data] = $this->runCommand($source, ['command' => 'sillbeam:api', '--profile' => $profile]);
+                self::assertSame(2, $exit);
+                self::assertSame('unavailable', $data['analysis']['status']);
+                self::assertFalse($data['analysis']['complete']);
+                self::assertSame('partial', $data['export']['status']);
+                self::assertSame('discovery.descriptor_metadata', $data['diagnostics']['findings'][0]['rule']);
+                self::assertSame($file, $data['diagnostics']['findings'][0]['location']['path']);
+                self::assertSame(1, $data['diagnostics']['findings'][0]['location']['line']);
+                self::assertStringContainsString($attribute, $data['diagnostics']['findings'][0]['message']);
+                self::assertNull($data['metadata']['architecture_fingerprint']);
+            }
+        } finally {
+            $source->remove();
+        }
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function invalidDescriptorLists(): iterable
+    {
+        foreach (['dependencies', 'modules'] as $argument) {
+            yield $argument.' empty' => [$argument, '[""]'];
+            yield $argument.' whitespace only' => [$argument, '["  "]'];
+            yield $argument.' associative' => [$argument, '["key" => \Missing\Descriptor::class]'];
+            yield $argument.' sparse' => [$argument, '[2 => \Missing\Descriptor::class]'];
+            yield $argument.' integer' => [$argument, '[1]'];
+            yield $argument.' null' => [$argument, '[null]'];
+        }
+    }
+
+    public function testValidDescriptorListsAreExportedInAllProfiles(): void
+    {
+        $source = new SourceWorkspace();
+        try {
+            $base = $source->php('src/Module/Base/BaseModule.php', '#[\Sillbeam\Core\Module\Attribute\SillbeamModule(dependencies: [])] final class BaseModule {}');
+            $shop = $source->php('src/Module/Shop/ShopModule.php', '#[\Sillbeam\Core\Module\Attribute\SillbeamModule(dependencies: [\\'.$base.'::class])] final class ShopModule {}');
+            $source->php('src/Project/Store/StoreProject.php', '#[\Sillbeam\Core\Project\Attribute\SillbeamProject(modules: [\\'.$shop.'::class])] final class StoreProject {}');
+
+            [$exit, $legacy] = $this->runCommand($source, ['command' => 'sillbeam:architecture', '--format' => 'json']);
+            self::assertSame(0, $exit);
+            self::assertTrue($legacy['complete']);
+            self::assertSame([[], [$base]], array_column($legacy['modules'], 'declared_dependencies'));
+            self::assertSame([$shop], $legacy['projects'][0]['declaredModules']);
+
+            foreach (['live', 'analysis'] as $profile) {
+                [$exit, $data] = $this->runCommand($source, ['command' => 'sillbeam:api', '--profile' => $profile]);
+                self::assertSame(0, $exit);
+                self::assertSame('complete', $data['export']['status']);
+                self::assertSame([[], [$base]], array_column($data['architecture']['modules'], 'declared_dependencies'));
+                self::assertSame([$shop], $data['architecture']['projects'][0]['declared_modules']);
+            }
+        } finally {
+            $source->remove();
+        }
+    }
+
+    public function testNonStringYamlHostsAreDiagnosedAndNotExportedAsHostnames(): void
+    {
+        $source = new SourceWorkspace();
+        try {
+            $source->php('src/Project/Shop/ShopProject.php', '#[\Sillbeam\Core\Project\Attribute\SillbeamProject] final class ShopProject {}');
+            $source->write('config/packages/sillbeam.yaml', 'sillbeam: { projects: { shop: { hosts: [true, 123, "123"] } } }');
+            [$exit, $legacy] = $this->runCommand($source, ['command' => 'sillbeam:architecture', '--format' => 'json']);
+            self::assertSame(1, $exit);
+            self::assertSame(['project.host_invalid', 'project.host_invalid'], array_column($legacy['findings'], 'rule'));
+            self::assertSame(['123'], $legacy['projects'][0]['hosts']);
+
+            [$exit, $live] = $this->runCommand($source, ['command' => 'sillbeam:api', '--profile' => 'live']);
+            self::assertSame(1, $exit);
+            self::assertSame(2, $live['summary']['finding_count']);
+            self::assertSame(['123'], $live['architecture']['projects'][0]['hosts']);
+        } finally {
+            $source->remove();
+        }
+    }
+
+    public function testApplicationWithoutDescriptorsHasACompleteEmptyArchitecture(): void
+    {
+        $source = new SourceWorkspace();
+        try {
+            [$exit, $legacy] = $this->runCommand($source, ['command' => 'sillbeam:architecture', '--format' => 'json']);
+            self::assertSame(0, $exit);
+            self::assertSame('valid', $legacy['status']);
+            self::assertTrue($legacy['complete']);
+            self::assertSame([], $legacy['modules']);
+
+            foreach (['live', 'analysis'] as $profile) {
+                [$exit, $data] = $this->runCommand($source, ['command' => 'sillbeam:api', '--profile' => $profile]);
+                self::assertSame(0, $exit);
+                self::assertSame('complete', $data['export']['status']);
+                self::assertSame([], $data['architecture']['modules']);
+                self::assertSame([], $data['diagnostics']['findings']);
+            }
+        } finally {
+            $source->remove();
+        }
+    }
+
     public function testAnalysisKeepsOutsideParseFailuresInInventory(): void
     {
         $source = new SourceWorkspace();
@@ -235,6 +354,30 @@ final class CoreAnalysisApiTest extends TestCase
                     self::assertSame('unavailable', $data['graph']['validation_state']);
                 }
             }
+        } finally {
+            $source->remove();
+        }
+    }
+
+    public function testRelativeWildcardCannotHideAMissingRequiredSourceRoot(): void
+    {
+        $source = new SourceWorkspace();
+        try {
+            $source->write('config/packages/sillbeam.yaml', 'sillbeam: { discovery: { root: missing, namespace: '.$source->namespace.', excludes: ["*"] } }');
+            [$exit, $legacy] = $this->runCommand($source, ['command' => 'sillbeam:architecture', '--format' => 'json']);
+            self::assertSame(2, $exit);
+            self::assertSame('source.read', $legacy['findings'][0]['rule']);
+            foreach (['live', 'analysis'] as $profile) {
+                [$exit, $data] = $this->runCommand($source, ['command' => 'sillbeam:api', '--profile' => $profile]);
+                self::assertSame(2, $exit);
+                self::assertSame('source.read', $data['diagnostics']['findings'][0]['rule']);
+                if ('analysis' === $profile) {
+                    self::assertContains('inventory.root_missing', array_column($data['errors'], 'code'));
+                }
+            }
+            [$exit, $inventory] = $this->runCommand($source, ['command' => 'sillbeam:inspect:sources', '--format' => 'json']);
+            self::assertSame(2, $exit);
+            self::assertSame([], $inventory['files']);
         } finally {
             $source->remove();
         }

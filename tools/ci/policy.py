@@ -29,10 +29,15 @@ def stage(event, ref, payload, repository):
     raise ValueError(f'Unsupported CI event/ref: {event} {ref}')
 
 
-def gate(selected, needs):
+def requires_windows_doctor(selected, event):
+    return selected in ['dev', 'main'] or (selected == 'preflight' and event == 'pull_request')
+
+
+def gate(selected, event, needs):
     if selected not in ['preflight', 'dev', 'main']:
         raise ValueError('Missing or invalid CI stage.')
     expected = {'stage': 'success', 'compatibility': 'success',
+                'windows_doctor': 'success' if requires_windows_doctor(selected, event) else 'skipped',
                 'documentation': 'skipped' if selected == 'preflight' else 'success',
                 'provenance': 'success' if selected == 'main' else 'skipped'}
     for job, result in expected.items():
@@ -128,7 +133,7 @@ def main():
         print('PASS release metadata: ' + metadata(Path(__file__).resolve().parents[2]))
         return
     if command == 'gate':
-        gate(os.environ.get('CI_STAGE', ''), json.loads(os.environ['CI_NEEDS']))
+        gate(os.environ.get('CI_STAGE', ''), os.environ['GITHUB_EVENT_NAME'], json.loads(os.environ['CI_NEEDS']))
         print('PASS CI / Gate: ' + os.environ['CI_STAGE'])
         return
     payload = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
@@ -138,7 +143,8 @@ def main():
         matrix = {'php': ['8.4'], 'symfony': ['7.4.*']} if selected == 'preflight' else {
             'php': ['8.4', '8.5'], 'symfony': ['7.4.*', '8.1.*', '8.2.*']}
         with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
-            output.write(f'stage={selected}\nmatrix={json.dumps(matrix)}\n')
+            windows_doctor = json.dumps(requires_windows_doctor(selected, event))
+            output.write(f'stage={selected}\nmatrix={json.dumps(matrix)}\nwindows_doctor={windows_doctor}\n')
         print(f'CI stage: {selected}; matrix: {matrix}')
     elif command == 'evidence' and selected == 'main':
         check_dev_evidence(event, os.environ['GITHUB_SHA'], payload, repo)
