@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "26ae00ad89ae2c5fd13c5c779c765712",
+    "content-hash": "bd65e3bf3d31728a28f2f98562179e21",
     "packages": [
         {
             "name": "nikic/php-parser",
@@ -4070,7 +4070,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-09-08T11:11:37+00:00"
+            "time": "2026-09-08T11:11:37+00:00",
+            "published-time": "2026-09-08T11:11:49+00:00"
         },
         {
             "name": "myclabs/deep-copy",
@@ -4562,7 +4563,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-09-03T20:38:19+00:00"
+            "time": "2026-09-03T20:38:19+00:00",
+            "published-time": "2026-09-03T20:38:35+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",
