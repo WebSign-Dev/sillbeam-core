@@ -75,11 +75,12 @@
         "branch-alias": {
             "dev-main": "0.4.x-dev",
             "dev-dev": "0.4.x-dev",
+            "dev-v0.4.x": "0.4.x-dev",
             "dev-dev-v0.4.x": "0.4.x-dev",
             "dev-dev-v0.3.x": "0.3.x-dev"
         }
     },
-    "homepage": "https://getsillbeam.websign.de/",
+    "homepage": "https://www.sillbeam.dev/",
     "support": {
         "issues": "https://github.com/WebSign-Dev/sillbeam-core/issues",
         "source": "https://github.com/WebSign-Dev/sillbeam-core",

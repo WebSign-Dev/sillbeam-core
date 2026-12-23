@@ -71,6 +71,7 @@ final readonly class CoreDataProvider implements CoreDataProviderInterface
 
     /**
      * Inspects PHP source inventory without running architecture rules or evaluating descriptor attributes.
+     *
      * @return array{data: CoreDataObject, status: string, errors: list<array{code: string, path: ?string}>}
      */
     public function inspectSources(): array

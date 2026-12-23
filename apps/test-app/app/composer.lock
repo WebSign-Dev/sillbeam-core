@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "70407b62827430ab45c758704776874d",
+    "content-hash": "c58a6becbd1c029a774449b0e8e2179c",
     "packages": [
         {
             "name": "doctrine/collections",
@@ -4452,11 +4452,11 @@
         },
         {
             "name": "websign-dev/sillbeam-core",
-            "version": "0.3.0",
+            "version": "0.4.x-dev",
             "dist": {
                 "type": "path",
                 "url": "../../..",
-                "reference": "37e33dd05e2f2508fb6cbd339c03622c0331805a"
+                "reference": "b257ce226e37d8bf0636055e279442350431a16c"
             },
             "require": {
                 "composer-runtime-api": "^2.2",
@@ -4471,13 +4471,16 @@
                 "symfony/routing": "^7.4 || ^8.0",
                 "symfony/yaml": "^7.4 || ^8.0"
             },
+            "conflict": {
+                "symfony/event-dispatcher-contracts": ">=2.5.0 <2.5.3 || >=3.0 <3.5"
+            },
             "require-dev": {
                 "deptrac/deptrac": "^2.0",
                 "doctrine/doctrine-bundle": "^3.3",
                 "doctrine/orm": "^3.6",
-                "friendsofphp/php-cs-fixer": "^3.0",
+                "friendsofphp/php-cs-fixer": "^3.95.25",
                 "phpdocumentor/shim": "^3.10",
-                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan": "^2.2.13",
                 "phpunit/phpunit": "^12.0"
             },
             "suggest": {
@@ -4488,6 +4491,7 @@
                 "branch-alias": {
                     "dev-main": "0.4.x-dev",
                     "dev-dev": "0.4.x-dev",
+                    "dev-v0.4.x": "0.4.x-dev",
                     "dev-dev-v0.4.x": "0.4.x-dev",
                     "dev-dev-v0.3.x": "0.3.x-dev"
                 }
@@ -4542,7 +4546,7 @@
                 "MIT"
             ],
             "description": "Modular architecture extension for Symfony applications, organized around Modules and optional Projects.",
-            "homepage": "https://getsillbeam.websign.de/",
+            "homepage": "https://www.sillbeam.dev/",
             "keywords": [
                 "modular-monolith",
                 "modules",
@@ -4562,8 +4566,10 @@
     ],
     "packages-dev": [],
     "aliases": [],
-    "minimum-stability": "dev",
-    "stability-flags": {},
+    "minimum-stability": "stable",
+    "stability-flags": {
+        "websign-dev/sillbeam-core": 20
+    },
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {

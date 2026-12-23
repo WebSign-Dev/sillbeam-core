@@ -10,16 +10,22 @@ $temporary = sys_get_temp_dir().'/sillbeam-release-package-'.bin2hex(random_byte
 mkdir($temporary, 0777, true);
 
 try {
-    releaseRun(['composer', 'archive', '--format=zip', '--dir='.$temporary, '--file=sillbeam'], $repository);
-    $inventory = Sillbeam\Core\Tests\Support\PackageArchive::inspect($temporary.'/sillbeam.zip', $repository);
+    $archiveDirectory = realpath(getenv('SILLBEAM_TEST_PACKAGE_DIRECTORY') ?: $temporary);
+    if (false === $archiveDirectory || !is_dir($archiveDirectory) || file_exists($archiveDirectory.'/sillbeam.zip')) {
+        throw new RuntimeException('The package directory must exist and must not contain sillbeam.zip.');
+    }
+    $archive = $archiveDirectory.'/sillbeam.zip';
+    releaseRun(['composer', 'archive', '--format=zip', '--dir='.$archiveDirectory, '--file=sillbeam'], $repository);
+    $inventory = Sillbeam\Core\Tests\Support\PackageArchive::inspect($archive, $repository);
+    echo 'SHA-256 of installed package: '.hash_file('sha256', $archive)."\n";
     echo 'PASS ZIP contents: '.count($inventory['files']).' files, '.$inventory['source_files'].' identical runtime files, '.$inventory['markdown_links']." local documentation links\n";
     $package = json_decode((string) file_get_contents($repository.'/composer.json'), true, flags: \JSON_THROW_ON_ERROR);
     $application = $temporary.'/application';
     mkdir($application.'/config/packages', 0777, true);
     mkdir($application.'/src/Module/Hello/Controller', 0777, true);
-    $metadata = array_intersect_key($package, array_flip(['name', 'description', 'type', 'license', 'require', 'autoload']));
-    $metadata['version'] = '0.3.0';
-    $require = ['php' => '^8.4', 'websign-dev/sillbeam-core' => '0.3.0'];
+    $metadata = array_intersect_key($package, array_flip(['name', 'description', 'type', 'license', 'require', 'conflict', 'autoload']));
+    $metadata['version'] = '0.4.x-dev';
+    $require = ['php' => '^8.4', 'websign-dev/sillbeam-core' => '0.4.x-dev'];
     $conflicts = [];
     if ($symfony = getenv('SILLBEAM_SYMFONY_VERSION')) {
         foreach ($package['require'] as $name => $constraint) {
@@ -35,7 +41,7 @@ try {
             }
         }
     }
-    $metadata['dist'] = ['type' => 'zip', 'url' => 'file://'.$temporary.'/sillbeam.zip'];
+    $metadata['dist'] = ['type' => 'zip', 'url' => 'file://'.$archive];
     file_put_contents($application.'/composer.json', json_encode([
         'name' => 'sillbeam/manual-release-consumer', 'description' => 'Isolated manual release installation test.', 'type' => 'project', 'license' => 'MIT',
         'require' => $require,
@@ -92,7 +98,7 @@ if (class_exists('Doctrine\Bundle\DoctrineBundle\DoctrineBundle') || is_file(__D
 if (class_exists('PHPUnit\Framework\TestCase')) { throw new RuntimeException('Consumer unexpectedly has development dependencies.'); }
 $kernel = new App\Kernel($argv[1], 'dev' === $argv[1]);
 try {
-    if ('0.3.0' !== \Composer\InstalledVersions::getPrettyVersion('websign-dev/sillbeam-core')) { throw new RuntimeException('Wrong Core release version.'); }
+    if ('0.4.x-dev' !== \Composer\InstalledVersions::getPrettyVersion('websign-dev/sillbeam-core')) { throw new RuntimeException('Wrong Core release version.'); }
     $kernel->boot();
     if (!$kernel->getContainer()->has('legacy')) { throw new RuntimeException('Native service import failed.'); }
     $container = $kernel->getContainer();

@@ -15,6 +15,7 @@ final readonly class CoreDataConfiguration
 {
     /**
      * Supplies resolved source mappings and configuration for a snapshot.
+     *
      * @param string               $projectDir absolute application directory used for relative export paths
      * @param array<string, mixed> $config     processed Sillbeam project and module configuration
      */

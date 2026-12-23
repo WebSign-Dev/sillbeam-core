@@ -54,7 +54,10 @@ php bin/console sillbeam:doctor
 This exact command now runs without booting or compiling the container, even if
 the bundle is missing. If the command was previously unavailable or Symfony failed
 before showing Doctor, verify this adapter selection first. Ordinary Symfony console
-commands, including `sillbeam:make:module`, still need a working container.
+commands that rely on Symfony services still need a working container. The
+adapter also runs the exact `sillbeam:make:module` and `sillbeam:make:project`
+commands before container compilation. The generators need a registered Core
+bundle, readable configuration, valid discovery and writable descriptor targets.
 
 ## 3. Review and correct the integration
 

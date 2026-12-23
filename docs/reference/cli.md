@@ -32,7 +32,7 @@ return function (array $context) {
 };
 ```
 
-This adapter runs the exact `sillbeam:architecture`, `sillbeam:report`, `sillbeam:inspect:module`, `sillbeam:graph` and `sillbeam:doctor` commands before kernel boot; it also supports retrieving these exact commands through `find()`/`get()`. Other commands, including `list`, delegate to Symfony and retain their normal boot behavior. Use the full command name when reporting a broken application. The package's test-app entry point demonstrates this import.
+This adapter runs the exact `sillbeam:architecture`, `sillbeam:report`, `sillbeam:inspect:module`, `sillbeam:graph`, `sillbeam:doctor`, `sillbeam:make:module` and `sillbeam:make:project` commands before kernel boot. It also exposes these exact commands through `find()` and `get()`. Other commands, including `list`, delegate to Symfony and retain their normal boot behavior. Use the full command name when reporting a broken application. The package's test-app entry point demonstrates this import.
 
 Without this import, the command remains available through the normal Symfony application when its container compiles. Symfony's normal console cannot discover container services when boot fails; the adapter is needed for that case. No additional executable, configuration file or dependency is required.
 
@@ -303,8 +303,10 @@ shared modules still need to be selected by a Project when operating in Project
 mode. Private modules belong to their owning Project automatically. When multiple
 Projects exist, configure `sillbeam.projects.<id>.hosts` for every Project before
 the next application boot; the Project command prints this reminder and never
-creates configuration on your behalf. An application with invalid existing
-architecture/configuration must be corrected before Symfony can run these commands.
+creates configuration on your behalf. With the Core Console adapter, use the full
+command name. Core needs readable configuration, bundle registration and valid
+discovery in order to choose a writable descriptor target. Native Symfony Console
+requires the container to compile before it can discover the generator commands.
 
 ## Installation doctor
 

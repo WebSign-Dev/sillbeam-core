@@ -18,7 +18,9 @@ require $autoload;
 $withDoctrine = '1' === getenv('SILLBEAM_TEST_DOCTRINE');
 $fresh = '1' === getenv('SILLBEAM_TEST_FRESH');
 $symfony = getenv('SILLBEAM_SYMFONY_VERSION') ?: null;
-$requirements = ['websign-dev/sillbeam-core' => '0.3.0', 'symfony/flex' => '^2.11', 'symfony/framework-bundle' => $symfony ?? '^7.4 || ^8.0', 'symfony/console' => $symfony ?? '^7.4 || ^8.0', 'symfony/yaml' => $symfony ?? '^7.4 || ^8.0'];
+$testReleasedPackage = '1' === getenv('SILLBEAM_TEST_RELEASED');
+$coreVersion = $testReleasedPackage ? '0.3.0' : '0.4.x-dev';
+$requirements = ['websign-dev/sillbeam-core' => $coreVersion, 'symfony/flex' => '^2.11', 'symfony/framework-bundle' => $symfony ?? '^7.4 || ^8.0', 'symfony/console' => $symfony ?? '^7.4 || ^8.0', 'symfony/yaml' => $symfony ?? '^7.4 || ^8.0'];
 $conflicts = [];
 if ($withDoctrine) {
     $requirements['doctrine/doctrine-bundle'] = '^3.3';
@@ -110,10 +112,10 @@ try {
     writeJson($applicationDirectory.'/composer.json', [
         'name' => 'sillbeam/flex-recipe-test',
         'type' => 'project',
-        'repositories' => '1' === getenv('SILLBEAM_TEST_RELEASED') ? [] : [[
+        'repositories' => $testReleasedPackage ? [] : [[
             'type' => 'path',
             'url' => $packageDirectory,
-            'options' => ['symlink' => false, 'versions' => ['websign-dev/sillbeam-core' => '0.3.0']],
+            'options' => ['symlink' => false, 'versions' => ['websign-dev/sillbeam-core' => $coreVersion]],
         ]],
         'require' => $requirements,
         'conflict' => (object) $conflicts,
@@ -190,7 +192,7 @@ PHP,
         writeJson($applicationDirectory.'/composer.json', $composer);
         runComposer($applicationDirectory);
         consumerConsole($applicationDirectory, ['about'], 0);
-        $composer['require']['websign-dev/sillbeam-core'] = '0.3.0';
+        $composer['require']['websign-dev/sillbeam-core'] = $coreVersion;
         writeJson($applicationDirectory.'/composer.json', $composer);
     }
     $output = runComposer($applicationDirectory, $fresh ? 'install' : 'update');
