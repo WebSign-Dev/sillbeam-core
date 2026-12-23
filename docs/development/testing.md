@@ -29,6 +29,12 @@ The CI matrix installs current compatible dependencies for PHP 8.4/8.5 with the 
 
 EventDispatcher Contracts 2.5.0–2.5.2 and 3.0–3.4 emit a PHP deprecation when the interface is loaded. CLI consumers can receive it on a machine-readable stream, depending on the PHP configuration. Core excludes those dependency ranges. The corrected 2.x and 3.x releases remain available to Composer.
 
+Run the focused Doctor path checks with
+`php vendor/bin/phpunit --configuration=phpunit.xml.dist --group doctor-paths --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete tests/Integration/DoctorTest.php`.
+On native Windows the temporary fixture uses a real drive-letter directory for
+the service import and its exclusions. The [Windows Doctor CI job](../operations/ci-release-workflow.md#trigger-and-job-matrix)
+also verifies the PHP platform before running the group.
+
 `SymfonySkeletonTest` checks the normal namespace service import with and without area exclusions, native overrides, interface aliases and DI attributes in development/production with warm containers. `tests/bootstrap.php` registers Symfony's exception handler before PHPUnit's test snapshots; `failOnRisky` prevents successful exit codes when handlers are left behind, including under Symfony 7.4/8.0.
 
 Reproducible performance comparison: `php tools/benchmark-architecture.php > benchmark.jsonl`. It pairs Sillbeam and native Symfony applications with 10/50/100 logical areas in development/production. Both expose identical routes and use 20 chained services per area; every response is checked. Three alternating paired repetitions measure cold and cached `cache:warmup`, warm container boot, first HTTP and 150 subsequent HTTP samples per variant/environment/size with p50/p95 and allocated PHP peak memory. Each build/boot/HTTP batch gets a separate PHP process; HTTP uses `Kernel::handle`, not a network server. `--smoke` is exercised by the full PHPUnit suite; `--phases` retains the original standalone architecture-phase diagnostic. It is separate from the fair paired application measurements because it preparses sources. See [methodology/results](core-benchmark-2026-10-23.md) and [RC verification](core-rc-2026-10-23.md).

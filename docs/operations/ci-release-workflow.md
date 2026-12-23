@@ -31,6 +31,12 @@ PHAR signature verification is mandatory. Resolved matrix audits test different 
 Release ZIP acceptance runs in all six compatibility cells in the main stage.
 `docs:export-json` remains a manual export command; it was not a CI acceptance check.
 
+`CI / Windows Doctor` runs the focused `doctor-paths` group under native PHP 8.4
+on `windows-2025` using the committed root lock. It covers discovery overlap,
+repair guidance and service exclusions, including absolute paths from real
+drive-letter directories. The suite fails on empty selection, skipped tests or
+incomplete tests. On PRs to `dev`, the Linux matrix stays at one preflight cell.
+
 `composer test` uses the existing complete `phpunit.xml.dist` suite. It includes
 Symfony integration, lifecycle/cache/production guards and Doctrine integration;
 no replacement suite or reduced test selection is introduced.
@@ -46,31 +52,34 @@ the published `0.3.0` comparison.
 
 ## Trigger and job matrix
 
-`S` = stage selection and offline CI-policy regression tests; `C` = compatibility;
-`D` = locked dependencies and documentation; `P` = dev provenance; `G` = aggregate gate.
+`S` = stage selection and offline CI-policy regression tests, `C` = compatibility,
+`W` = Windows Doctor, `D` = locked dependencies and documentation,
+`P` = dev provenance, `G` = aggregate gate.
 
-| Scenario | Trigger | Stage | S | C | D | P | G |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A. Any feature PR → `dev` | `pull_request` targeting `dev` | preflight | run | 1 cell | expected skip | expected skip | run |
-| B. Push to `dev` | `push`, branch `dev` | dev | run | 6 cells | run | expected skip | run |
-| C. Same-repository PR `dev` → `main` | `pull_request` targeting `main` | main | run | 6 cells + ZIP | run + metadata | run | run |
-| D. Push to `main` | `push`, branch `main` | main | run | 6 cells + ZIP | run + metadata | run | run |
-| E. Required job fails/cancels/is unexpectedly skipped | any above | selected stage | as applicable | as applicable | as applicable | as applicable | **fails** |
-| F. Manually created release tag | none (push trigger has only branch filters) | none | — | — | — | — | — |
-| Push to any development branch | none | none | — | — | — | — | — |
-| PR to any other branch | none | none | — | — | — | — | — |
-| Non-dev or foreign-fork PR → `main` | `pull_request` targeting `main` | rejected | fails | skipped | skipped | skipped | **fails** |
-| Manual dispatch on a branch | `workflow_dispatch` | main/dev by exact branch; otherwise preflight | run | as above | as above | as above | run |
-| Manual dispatch on a tag | dispatch may be requested through API | rejected | fails | skipped | skipped | skipped | **fails** |
+| Scenario | Trigger | Stage | S | C | W | D | P | G |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A. Any feature PR → `dev` | `pull_request` targeting `dev` | preflight | run | 1 cell | run | expected skip | expected skip | run |
+| B. Push to `dev` | `push`, branch `dev` | dev | run | 6 cells | run | run | expected skip | run |
+| C. Same-repository PR `dev` → `main` | `pull_request` targeting `main` | main | run | 6 cells + ZIP | run | run + metadata | run | run |
+| D. Push to `main` | `push`, branch `main` | main | run | 6 cells + ZIP | run | run + metadata | run | run |
+| E. Required job fails/cancels/is unexpectedly skipped | any above | selected stage | as applicable | as applicable | as applicable | as applicable | as applicable | **fails** |
+| F. Manually created release tag | none (push trigger has only branch filters) | none | — | — | — | — | — | — |
+| Push to any development branch | none | none | — | — | — | — | — | — |
+| PR to any other branch | none | none | — | — | — | — | — | — |
+| Non-dev or foreign-fork PR → `main` | `pull_request` targeting `main` | rejected | fails | skipped | skipped | skipped | skipped | **fails** |
+| Manual dispatch on `dev` or `main` | `workflow_dispatch` | dev or main | run | as above | run | as above | as above | run |
+| Manual dispatch on another branch | `workflow_dispatch` | preflight | run | 1 cell | expected skip | expected skip | expected skip | run |
+| Manual dispatch on a tag | dispatch may be requested through API | rejected | fails | skipped | skipped | skipped | skipped | **fails** |
 
 The stable required check is **`CI / Gate`** on both branches. Other stable job names:
-`CI / Stage`, `CI / PHP <php> / Symfony <constraint>`,
+`CI / Stage`, `CI / PHP <php> / Symfony <constraint>`, `CI / Windows Doctor`,
 `CI / Locked dependencies and documentation`, `CI / Dev integration evidence`.
 
 The gate has `if: always()` and directly needs all other jobs. It accepts only exact
-`success` results for every required job. A skip is accepted only for documentation
-and provenance in preflight, or provenance in dev. Missing stage/results, failures,
-cancellations or unexpected skips fail. A failed stage cannot yield a green gate.
+`success` results for every required job. The expected skips are documentation
+and provenance in preflight, Windows Doctor in manual preflight, and provenance
+in dev. Missing stage/results, failures, cancellations or unexpected skips fail.
+A failed stage cannot yield a green gate.
 A cancelled whole workflow is not release acceptance either. There are no path
 filters, draft filters, `continue-on-error` exceptions or allowed matrix failures.
 
@@ -81,7 +90,7 @@ and are retained individually. Dispatch and push groups are separate so a manual
 run cannot cancel dev push evidence. Each job has a timeout.
 
 All jobs have `contents: read`; only provenance additionally has `actions: read`.
-Checkout does not persist credentials. Actions use commit SHAs, Ubuntu is 24.04,
+Checkout does not persist credentials. Actions use commit SHAs. Linux jobs use Ubuntu 24.04.
 Composer is 2.11.3. PHP 8.4/8.5 and Symfony minor constraints intentionally follow
 patch updates. Fresh compatibility resolution and fresh consumer installs need
 network services and can change over time; this is not a hermetic dependency build.

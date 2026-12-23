@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Sillbeam\Core\Tests\Integration;
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Sillbeam\Core\Console\Doctor\DoctorCommand;
 use Sillbeam\Core\Console\Doctor\InstallationInspector;
 use Sillbeam\Core\Tests\Support\SourceWorkspace;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Yaml\Yaml;
 
 final class DoctorTest extends TestCase
 {
@@ -366,6 +368,7 @@ PHP);
         self::assertStringNotContainsString('Service imports: action required', $tester->getDisplay());
     }
 
+    #[Group('doctor-paths')]
     public function testConventionalBraceExclusionsCanBeVerifiedWithoutExistingModuleDirectories(): void
     {
         $this->source->write('config/services.yaml', "services:\n    App\\:\n        resource: '../src/'\n        exclude: '../src/{DependencyInjection,Entity,Kernel.php,Module,Project}'\n");
@@ -442,6 +445,7 @@ PHP);
         self::assertSame($repaired, $this->snapshot());
     }
 
+    #[Group('doctor-paths')]
     public function testCustomRootOverlapNamesTheConfiguredExclusion(): void
     {
         $this->source->write('features/.gitkeep', '');
@@ -451,6 +455,41 @@ PHP);
         self::assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
         self::assertStringContainsString('%kernel.project_dir%/features/', $tester->getDisplay());
         self::assertStringNotContainsString('%kernel.project_dir%/src/Module/', $tester->getDisplay());
+    }
+
+    #[Group('doctor-paths')]
+    public function testAbsoluteServiceImportRequiresAnExclusionOfTheCustomDiscoveryRoot(): void
+    {
+        $this->source->write('features/Module/.gitkeep', '');
+        $this->source->write('features/Other/.gitkeep', '');
+        $features = realpath($this->source->directory.'/features');
+        self::assertIsString($features);
+        if ('Windows' === \PHP_OS_FAMILY) {
+            self::assertMatchesRegularExpression('~^[A-Za-z]:/~', str_replace('\\', '/', $features));
+        }
+        $this->source->write('config/packages/sillbeam.yaml', "sillbeam:\n    discovery:\n        modules: [{path: '%kernel.project_dir%/features/Module', namespace: 'Features\\Module\\'}]\n");
+
+        foreach (['Other' => 1, 'Module' => 0] as $excludedDirectory => $expectedExit) {
+            $exclude = realpath($features.'/'.$excludedDirectory);
+            self::assertIsString($exclude);
+            $this->source->write('config/services.yaml', Yaml::dump([
+                'services' => ['Features\\' => ['resource' => $features, 'exclude' => [$exclude]]],
+            ]));
+
+            $tester = new CommandTester(new DoctorCommand($this->source->directory, 'test'));
+            self::assertSame($expectedExit, $tester->execute(['--format' => 'json']), $tester->getDisplay());
+            $report = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($expectedExit, $report['exit_code']);
+            $check = array_column($report['checks'], null, 'id')['services.imports'];
+            if (1 === $expectedExit) {
+                self::assertSame('action required', $check['status']);
+                self::assertStringContainsString('config/services.yaml: Features\\', $check['detail']);
+                self::assertStringContainsString('%kernel.project_dir%/features/Module/', $check['detail']);
+            } else {
+                self::assertSame('verified', $check['status']);
+                self::assertSame('', $check['detail']);
+            }
+        }
     }
 
     private function runDoctor(): CommandTester
