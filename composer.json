@@ -80,7 +80,7 @@
             "dev-dev-v0.3.x": "0.3.x-dev"
         }
     },
-    "homepage": "https://www.sillbeam.dev/",
+    "homepage": "https://sillbeam.dev/",
     "support": {
         "issues": "https://github.com/WebSign-Dev/sillbeam-core/issues",
         "source": "https://github.com/WebSign-Dev/sillbeam-core",

@@ -1,6 +1,6 @@
 # Support
 
-Use [GitHub issues](https://github.com/WebSign-Dev/sillbeam-core/issues) for reproducible bugs and documentation questions. Start with the [Sillbeam website](https://www.sillbeam.dev/), the [guides](docs/README.md) or [troubleshooting](docs/operations/troubleshooting.md).
+Use [GitHub issues](https://github.com/WebSign-Dev/sillbeam-core/issues) for reproducible bugs and documentation questions. Start with the [Sillbeam website](https://sillbeam.dev/), the [guides](docs/README.md) or [troubleshooting](docs/operations/troubleshooting.md).
 
 Include the Sillbeam version/commit, PHP/Symfony versions, relevant configuration, application layout, expected/actual behavior and a minimal reproduction. Include sanitized `sillbeam:architecture` text/JSON output; the [Console Application adapter](docs/reference/cli.md) also supports reports when container boot fails. Remove credentials, personal data and private paths from shared logs.
 

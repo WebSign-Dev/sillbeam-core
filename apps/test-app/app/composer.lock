@@ -4456,7 +4456,7 @@
             "dist": {
                 "type": "path",
                 "url": "../../..",
-                "reference": "b257ce226e37d8bf0636055e279442350431a16c"
+                "reference": "102cc6cce83e08fd14f64ecc0d1741a7815fddb5"
             },
             "require": {
                 "composer-runtime-api": "^2.2",
@@ -4546,7 +4546,7 @@
                 "MIT"
             ],
             "description": "Modular architecture extension for Symfony applications, organized around Modules and optional Projects.",
-            "homepage": "https://www.sillbeam.dev/",
+            "homepage": "https://sillbeam.dev/",
             "keywords": [
                 "modular-monolith",
                 "modules",
