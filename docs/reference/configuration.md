@@ -57,7 +57,7 @@ Activation options can use `%env(bool:...)%`. They are resolved at build time. R
 
 Former Foundation keys such as `api`, `security`, `user` or `management` are invalid; see [Migration](../migration/modular-monolith.md).
 
-Project hosts are exact, trimmed hostnames without scheme, port, path or wildcard; case is normalized. IDs match `[a-z][a-z0-9-]*`. Unknown Module or Project configuration addresses produce architecture findings and defer Core runtime integration during container compilation.
+Project hosts are exact ASCII hostnames. Core trims surrounding whitespace and normalizes case. Each dot-separated label contains letters, digits or hyphens and starts and ends with a letter or digit. Encode internationalized names as Punycode. Empty labels, a trailing dot, scheme, port, path, query, fragment and wildcard are invalid. IDs match `[a-z][a-z0-9-]*`. Unknown Module or Project configuration addresses produce architecture findings and defer Core runtime integration during container compilation.
 
 `locale` sets the project's language for human-readable output. Supported values are `en` (default) and `de`. A personal preference or an explicit CLI locale can override it. Machine-readable profiles follow their own language rules. See [CLI locale selection](cli.md#locale-configuration) and the [Core Data contract](core-data/README.md).
 

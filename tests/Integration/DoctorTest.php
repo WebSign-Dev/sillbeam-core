@@ -6,6 +6,7 @@ namespace Sillbeam\Core\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
 use Sillbeam\Core\Console\Doctor\DoctorCommand;
+use Sillbeam\Core\Console\Doctor\InstallationInspector;
 use Sillbeam\Core\Tests\Support\SourceWorkspace;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -34,6 +35,51 @@ final class DoctorTest extends TestCase
         $tester = $this->runDoctor();
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
         self::assertSame($before, $this->snapshot());
+    }
+
+    public function testLiteralBundleRegistrationAndWebsiteRoutingAreVerified(): void
+    {
+        $this->source->write('config/bundles.php', '<?php declare(strict_types=1); use Sillbeam\Core\SillbeamCoreBundle as CoreBundle; return [CoreBundle::class => ["all" => true]];');
+        $this->source->write('config/routes.yaml', "controllers:\n    resource: routing.controllers\nsillbeam:\n    resource: .\n    type: sillbeam\n");
+        $this->source->write('config/routes/framework.yaml', "when@test:\n    _errors:\n        resource: '@FrameworkBundle/Resources/config/routing/errors.php'\n        prefix: /_error\n");
+        $tester = $this->runDoctor();
+        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+    }
+
+    public function testExampleApplicationsAndReferenceBundleRegistrationAreVerified(): void
+    {
+        $inspector = new InstallationInspector();
+        $apps = \dirname(__DIR__, 2).'/apps';
+        foreach (['hybrid', 'modules-only', 'multi-project', 'project-only', 'single-project', 'symfony-only', 'test-app/app'] as $name) {
+            $checks = array_column($inspector->inspect($apps.'/'.$name, 'dev'), 'status', 'id');
+            self::assertSame('verified', $checks['bundle.registration'], $name);
+        }
+    }
+
+    public function testDynamicBundleRegistrationIsNeverEvaluated(): void
+    {
+        $this->source->write('config/bundles.php', '<?php declare(strict_types=1); file_put_contents(__DIR__."/executed", "bad"); return [Sillbeam\Core\SillbeamCoreBundle::class => ["all" => true]];');
+        $tester = $this->runDoctor();
+        self::assertSame(2, $tester->getStatusCode());
+        self::assertFileDoesNotExist($this->source->directory.'/config/executed');
+    }
+
+    public function testUnknownRouteImportRemainsUnverified(): void
+    {
+        $this->source->write('config/routes.yaml', "controllers:\n    resource: routing.dynamic\nsillbeam: {resource: ., type: sillbeam}\n");
+        $tester = $this->runDoctor();
+        self::assertSame(2, $tester->getStatusCode());
+        $checks = array_column((new InstallationInspector())->inspect($this->source->directory, 'test'), 'status', 'id');
+        self::assertSame('not verified', $checks['routing.import']);
+    }
+
+    public function testSelectedRouteOverlayCountsASecondSillbeamImport(): void
+    {
+        $this->source->write('config/routes/framework.yaml', "when@test:\n    sillbeam_duplicate: {resource: ., type: sillbeam}\n");
+        $tester = $this->runDoctor();
+        self::assertSame(1, $tester->getStatusCode());
+        $checks = array_column((new InstallationInspector())->inspect($this->source->directory, 'test'), 'status', 'id');
+        self::assertSame('action required', $checks['routing.import']);
     }
 
     public function testMissingAdapterHasConcreteInstructions(): void
@@ -268,7 +314,7 @@ PHP);
     {
         $this->source->write('config/services.yaml', "services:\n    App\\: {resource: '../src/'}\n");
         foreach ([
-            "when@test:\n    _errors: {resource: '@FrameworkBundle/Resources/config/routing/errors.php', prefix: /_error}\n",
+            "when@test:\n    custom: {resource: external.yaml}\n",
             "custom: {resource: external.yaml}\n",
             "broken: [\n",
         ] as $routing) {

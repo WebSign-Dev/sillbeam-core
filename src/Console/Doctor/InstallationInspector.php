@@ -71,17 +71,18 @@ final class InstallationInspector
             try {
                 $nodes = $this->php($directory.('bundle.registration' === $id ? '/config/bundles.php' : '/bin/console'), $translator);
                 if ('bundle.registration' === $id) {
-                    if (1 !== \count($nodes) || !$nodes[0] instanceof Node\Stmt\Return_ || !$nodes[0]->expr instanceof Node\Expr\Array_) {
+                    $bundleList = $this->literalBundleList($nodes);
+                    if (null === $bundleList) {
                         throw new \RuntimeException($translator->text('doctor.bundle.dynamic'));
                     }
                     $enabled = false;
-                    foreach ($nodes[0]->expr->items as $item) {
+                    foreach ($bundleList->items as $item) {
                         if (null === $item || !$item->key instanceof Node\Expr\ClassConstFetch || !$item->key->class instanceof Node\Name || !$item->key->name instanceof Node\Identifier || 'class' !== strtolower($item->key->name->toString()) || $item->unpack || !$item->value instanceof Node\Expr\Array_) {
                             throw new \RuntimeException($translator->text('doctor.bundle.non_literal'));
                         }
                         $flags = [];
                         foreach ($item->value->items as $flag) {
-                            if (null === $flag || !$flag->key instanceof Node\Scalar\String_ || !$flag->value instanceof Node\Expr\ConstFetch || !\in_array(strtolower($flag->value->name->toString()), ['true', 'false'], true)) {
+                            if (null === $flag || $flag->unpack || $flag->byRef || !$flag->key instanceof Node\Scalar\String_ || !$flag->value instanceof Node\Expr\ConstFetch || !\in_array(strtolower($flag->value->name->toString()), ['true', 'false'], true)) {
                                 throw new \RuntimeException($translator->text('doctor.bundle.dynamic_flag'));
                             }
                             $flags[$flag->key->value] = 'true' === strtolower($flag->value->name->toString());
@@ -161,8 +162,13 @@ final class InstallationInspector
                         if (\is_string($key) && str_starts_with($key, 'when@')) {
                             unset($data[$key]);
                             if ('when@'.$environment === $key) {
-                                // Avoid guessing Symfony merge/override order.
-                                $this->markUnknown($unknown, $routing);
+                                if ($routing && \is_array($overlay) && [] === array_intersect_key($data, $overlay)
+                                    && !array_any(array_keys($overlay), static fn (int|string $name): bool => \is_string($name) && str_starts_with($name, 'when@'))) {
+                                    $data += $overlay;
+                                } else {
+                                    // Avoid guessing the order of configuration merges or route overrides.
+                                    $this->markUnknown($unknown, $routing);
+                                }
                             }
                         }
                     }
@@ -203,7 +209,7 @@ final class InstallationInspector
                     } else {
                         $routeUnknown = true;
                     }
-                } elseif (isset($entry['resource']) && 'attribute' !== ($entry['type'] ?? null)) {
+                } elseif (isset($entry['resource']) && 'attribute' !== ($entry['type'] ?? null) && !$this->isBuiltInRouteImport($entry)) {
                     $routeUnknown = true;
                 }
             }
@@ -313,6 +319,37 @@ final class InstallationInspector
         }
 
         return $checks;
+    }
+
+    /** @param array<array-key, mixed> $entry */
+    private function isBuiltInRouteImport(array $entry): bool
+    {
+        return ['resource' => 'routing.controllers'] === $entry
+            || (2 === \count($entry) && '@FrameworkBundle/Resources/config/routing/errors.php' === ($entry['resource'] ?? null)
+                && '/_error' === ($entry['prefix'] ?? null));
+    }
+
+    /** @param array<Node> $nodes */
+    private function literalBundleList(array $nodes): ?Node\Expr\Array_
+    {
+        $return = array_pop($nodes);
+        if (!$return instanceof Node\Stmt\Return_ || !$return->expr instanceof Node\Expr\Array_) {
+            return null;
+        }
+        foreach ($nodes as $index => $node) {
+            if ($node instanceof Node\Stmt\Use_ || $node instanceof Node\Stmt\GroupUse || $node instanceof Node\Stmt\Nop) {
+                continue;
+            }
+            if (0 === $index && $node instanceof Node\Stmt\Declare_ && null === $node->stmts && 1 === \count($node->declares)
+                && 'strict_types' === $node->declares[0]->key->toLowerString() && $node->declares[0]->value instanceof Node\Scalar\Int_
+                && \in_array($node->declares[0]->value->value, [0, 1], true)) {
+                continue;
+            }
+
+            return null;
+        }
+
+        return $return->expr;
     }
 
     /** @param array<Node> $nodes */

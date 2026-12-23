@@ -309,7 +309,7 @@ final class ArchitectureCompiler
         foreach ($projects as $class => $project) {
             $hosts = array_map(static fn (mixed $host): string => strtolower(trim((string) $host)), $config[$project->id]['hosts'] ?? []);
             foreach ($hosts as $host) {
-                if ('' === $host || str_contains($host, '://') || str_contains($host, '*') || str_contains($host, '/') || str_contains($host, ':')) {
+                if (str_ends_with($host, '.') || false === filter_var($host, \FILTER_VALIDATE_DOMAIN, \FILTER_FLAG_HOSTNAME)) {
                     $findings->add(ArchitectureFinding::fromMessage('project.host_invalid', new CoreMessage('finding.project.host_invalid', ['id' => $project->id, 'host' => $host]), ['project' => $project->class, 'file' => $project->descriptorFile, 'host' => $host]));
                 }
             }

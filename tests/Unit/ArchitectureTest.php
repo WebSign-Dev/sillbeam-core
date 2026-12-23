@@ -6,6 +6,7 @@ namespace Sillbeam\Core\Tests\Unit;
 
 use App\Module\Billing\BillingModule;
 use App\Module\Identity\IdentityModule;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sillbeam\Core\Architecture\ArchitectureCompiler;
 use Sillbeam\Core\Architecture\ArchitectureDiscovery;
@@ -17,6 +18,30 @@ use Sillbeam\Core\Project\ProjectDefinition;
 
 final class ArchitectureTest extends TestCase
 {
+    #[DataProvider('invalidProjectHosts')]
+    public function testProjectHostsRejectInvalidHostnameLabels(string $host): void
+    {
+        $project = new ProjectDefinition('shop', TestShopProject::class, '', [], [], '/tmp/Shop', '/tmp/Shop.php', 'Test\\Shop', [], []);
+        try {
+            (new ArchitectureCompiler())->compile($this->discoveryResult([], [$project->class => $project]), ['projects' => ['shop' => ['hosts' => [$host]]]]);
+            self::fail('The project host should have been rejected.');
+        } catch (ArchitectureValidationException $error) {
+            self::assertSame('project.host_invalid', $error->result->findings[0]->rule);
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidProjectHosts(): iterable
+    {
+        yield 'internal whitespace' => ['shop example.org'];
+        yield 'empty label' => ['shop..example.org'];
+        yield 'trailing empty label' => ['shop.example.org.'];
+        yield 'query' => ['shop.example.org?typo'];
+        yield 'fragment' => ['shop.example.org#typo'];
+        yield 'leading hyphen' => ['-shop.example.org'];
+        yield 'scheme' => ['https://shop.example.org'];
+    }
+
     public function testCompilerRejectsMalformedDependencyListsFromProgrammaticDefinitions(): void
     {
         $module = (new \ReflectionClass(ModuleDefinition::class))->newInstance('a', BillingModule::class, '', [1], true, '/tmp/A', '/tmp/A.php', 'Test\\A', [], []);
