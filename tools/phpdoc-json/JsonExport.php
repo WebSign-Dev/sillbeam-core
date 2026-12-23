@@ -35,6 +35,12 @@ final class JsonExport
                     throw new \RuntimeException('Missing original declaration source/span for '.$id.'. Rebuild the phpDocumentor export cache.');
                 }
                 $element['signature'] = $this->signature(substr($source, $span['start'], $span['end'] - $span['start'] + 1));
+                foreach ($element['parameters'] as &$parameter) {
+                    if (isset($parameter['default'])) {
+                        $parameter['default'] = preg_replace('/^\\\\(self|parent|static)::/i', '$1::', $parameter['default']) ?? $parameter['default'];
+                    }
+                }
+                unset($parameter);
             }
             unset($element['_source']);
             $elements[$id] = $element;

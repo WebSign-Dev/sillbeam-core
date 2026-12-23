@@ -6,16 +6,21 @@ namespace Sillbeam\Core\Api;
 
 use Sillbeam\Core\I18n\CoreTranslator;
 
-/** @api */
+/**
+ * Describes available operations, profiles and schema versions for installed Core.
+ *
+ * @api
+ */
 final readonly class CoreCapabilities implements \JsonSerializable
 {
     public const int SCHEMA_VERSION = 1;
 
+    /** @param string $coreVersion summary of the installed package version or development provenance */
     public function __construct(public string $coreVersion)
     {
     }
 
-    /** @return array<string, mixed> */
+    /** @return array<string, mixed> the capabilities schema document without application analysis */
     public function jsonSerialize(): array
     {
         $profiles = [];

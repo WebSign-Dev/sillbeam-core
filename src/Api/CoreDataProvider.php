@@ -11,7 +11,11 @@ use Sillbeam\Core\Architecture\PersistentSourceIndex;
 use Sillbeam\Core\Architecture\SourceInspector;
 use Sillbeam\Core\Architecture\SourceInventoryEvidence;
 
-/** @api Collects a document from a single run of Core's existing analyzer. */
+/**
+ * Collects a document from a single run of Core's existing analyzer.
+ *
+ * @api
+ */
 final readonly class CoreDataProvider implements CoreDataProviderInterface
 {
     /**
@@ -65,7 +69,10 @@ final readonly class CoreDataProvider implements CoreDataProviderInterface
         return (new CoreDataAssembler($request, $projectDir))->assemble($result, $input, $duration, $analyzedAt, $failure, $inventory, $inputs, $this->environment, $this->kernelFile);
     }
 
-    /** @return array{data: CoreDataObject, status: string, errors: list<array{code: string, path: ?string}>} */
+    /**
+     * Inspects PHP source inventory without running architecture rules or evaluating descriptor attributes.
+     * @return array{data: CoreDataObject, status: string, errors: list<array{code: string, path: ?string}>}
+     */
     public function inspectSources(): array
     {
         $evidence = new SourceInventoryEvidence();

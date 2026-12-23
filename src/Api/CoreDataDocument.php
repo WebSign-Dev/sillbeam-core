@@ -16,7 +16,13 @@ final readonly class CoreDataDocument implements \JsonSerializable
     /** @var list<CoreDataObject> */
     public array $errors;
 
-    /** @param list<CoreDataObject> $errors */
+    /**
+     * Stores a snapshot with the sections required by its profile.
+     *
+     * @param list<CoreDataObject> $errors technical collection or export problems
+     *
+     * @throws \InvalidArgumentException if the Analysis-only sections do not match the request's profile
+     */
     public function __construct(
         public CoreDataRequest $request,
         public CoreDataObject $metadata,

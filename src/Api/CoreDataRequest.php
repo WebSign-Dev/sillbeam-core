@@ -7,12 +7,24 @@ namespace Sillbeam\Core\Api;
 use Sillbeam\Core\I18n\CoreError;
 use Sillbeam\Core\I18n\CoreTranslator;
 
-/** @api */
+/**
+ * Selects a profile and schema version before a Core Data collection.
+ *
+ * @api
+ */
 final readonly class CoreDataRequest
 {
     public const int SCHEMA_VERSION = 1;
     public ?string $locale;
 
+    /**
+     * Selects the Live locale or lets Analysis include all available locales.
+     *
+     * @param string|null $locale        Live locale code, defaulting to English; Analysis requires null
+     * @param int         $schemaVersion requested document schema version, currently 1
+     *
+     * @throws \InvalidArgumentException if the schema version or locale is unsupported, or Analysis is given a locale
+     */
     public function __construct(public CoreDataProfile $profile, ?string $locale = null, public int $schemaVersion = self::SCHEMA_VERSION)
     {
         if (self::SCHEMA_VERSION !== $schemaVersion) {
@@ -28,6 +40,13 @@ final readonly class CoreDataRequest
         $this->locale = $profile->supportsLocaleSelection() ? ($locale ?? CoreTranslator::DEFAULT_LOCALE) : null;
     }
 
+    /**
+     * Creates a request from the case-sensitive profile name `live` or `analysis`.
+     *
+     * @see self::__construct() for locale and schema version requirements
+     *
+     * @throws \InvalidArgumentException if the profile, locale or schema version is unsupported, or Analysis is given a locale
+     */
     public static function fromProfile(string $profile, ?string $locale = null, int $schemaVersion = self::SCHEMA_VERSION): self
     {
         $knownProfile = CoreDataProfile::tryFrom($profile)

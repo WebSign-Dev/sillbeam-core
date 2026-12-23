@@ -6,10 +6,18 @@ namespace Sillbeam\Core\Api;
 
 use Sillbeam\Core\Architecture\DiscoveryOptions;
 
-/** @api Resolved application configuration for one Core analysis. */
+/**
+ * Resolved application configuration for one Core analysis.
+ *
+ * @api
+ */
 final readonly class CoreDataConfiguration
 {
-    /** @param array<string, mixed> $config */
+    /**
+     * Supplies resolved source mappings and configuration for a snapshot.
+     * @param string               $projectDir absolute application directory used for relative export paths
+     * @param array<string, mixed> $config     processed Sillbeam project and module configuration
+     */
     public function __construct(public DiscoveryOptions $options, public string $projectDir, public array $config = [])
     {
     }

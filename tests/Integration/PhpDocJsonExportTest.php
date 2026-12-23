@@ -29,7 +29,18 @@ final class PhpDocJsonExportTest extends TestCase
             $json = (string) file_get_contents($temp.'/build/docs/api/sillbeam-core.en.json');
             $data = $this->decode($json);
             self::assertSame('websign-dev/sillbeam-core', $data['package']);
-            self::assertSame('0.4.0', $data['version']);
+            self::assertSame('0.4.x-dev', $data['version']);
+            $elements = array_column($data['elements'], null, 'id');
+            $request = '\\Sillbeam\\Core\\Api\\CoreDataRequest';
+            $translator = '\\Sillbeam\\Core\\I18n\\CoreTranslator';
+            foreach (['CoreCapabilities', 'CoreCapabilitiesProvider', 'CoreCapabilitiesProviderInterface', 'CoreDataConfiguration', 'CoreDataJsonSerializer', 'CoreDataProvider', 'CoreDataProviderInterface', 'CoreDataSerializerInterface'] as $name) {
+                self::assertNotSame('', $elements['\\Sillbeam\\Core\\Api\\'.$name]['summary'], $name);
+            }
+            foreach ([$request.'::__construct()', $request.'::fromProfile()'] as $method) {
+                self::assertSame('self::SCHEMA_VERSION', array_column($elements[$method]['parameters'], 'default', 'name')['schemaVersion']);
+                self::assertSame(['\\InvalidArgumentException'], array_column($elements[$method]['throws'], 'type'));
+            }
+            self::assertSame('self::DEFAULT_LOCALE', array_column($elements[$translator.'::__construct()']['parameters'], 'default', 'name')['locale']);
             $ids = array_column($data['elements'], 'id');
             foreach (['\\Sillbeam\\Core\\Module\\ModuleRegistryInterface', '\\Sillbeam\\Core\\Module\\ModuleRegistryInterface::active()', '\\Sillbeam\\Core\\Architecture\\ArchitectureReport::toJson()'] as $id) {
                 self::assertContains($id, $ids);
