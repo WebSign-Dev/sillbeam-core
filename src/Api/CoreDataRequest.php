@@ -14,14 +14,17 @@ use Sillbeam\Core\I18n\CoreTranslator;
  */
 final readonly class CoreDataRequest
 {
+    /** Core Data document schema version accepted by this request. */
     public const int SCHEMA_VERSION = 1;
+    /** Selected Live locale after defaulting to English, or null when Analysis includes all locales. */
     public ?string $locale;
 
     /**
      * Selects the Live locale or lets Analysis include all available locales.
      *
-     * @param string|null $locale        Live locale code, defaulting to English; Analysis requires null
-     * @param int         $schemaVersion requested document schema version, currently 1
+     * @param CoreDataProfile $profile       selects the collection scope and whether a single locale can be requested
+     * @param string|null     $locale        Live locale code, defaulting to English. Analysis requires null.
+     * @param int             $schemaVersion requested document schema version, currently 1
      *
      * @throws \InvalidArgumentException if the schema version or locale is unsupported, or Analysis is given a locale
      */

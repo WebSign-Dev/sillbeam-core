@@ -50,9 +50,23 @@ class PublicApi implements Contract
     /** @internal */
     public string $hidden = 'SECRET_PROPERTY';
     private string $private = 'SECRET_PRIVATE';
+    public string $status;
 
-    /** Create an instance. */
-    public function __construct(public readonly string $label = 'café') {}
+    /**
+     * Create an instance.
+     *
+     * @param string $label Label retained from the constructor.
+     * @param string $status Initial status argument.
+     * @param string $mode Initial mode argument.
+     */
+    public function __construct(
+        public readonly string $label = 'café',
+        string $status = 'ready',
+        /** Mode retained with property-specific documentation. */
+        public string $mode = 'auto',
+    ) {
+        $this->status = $status;
+    }
 
     /** Combine a value with options.
      *

@@ -30,11 +30,11 @@ final readonly class ArchitectureAnalysisResult
      * Sorts and deduplicates findings and suppresses the supplied graph whenever findings exist.
      *
      * @param list<ArchitectureFinding>                                                                      $findings              available findings; sorted and deduplicated on construction
-     * @param array<class-string, list<array{class: string, file: string, line: int, target_file: string}>>  $applicationReferences informational references to indexed classes outside modules; never activation edges or violations
-     * @param array<class-string, list<array{module: class-string, class: string, file: string, line: int}>> $references            observed module edges keyed by source module; each item retains target class and source location
+     * @param array<class-string, list<array{class: string, file: string, line: int, target_file: string}>>  $applicationReferences References keyed by source module to indexed application classes outside modules. They carry source and target paths and do not affect activation.
+     * @param array<class-string, list<array{module: class-string, class: string, file: string, line: int}>> $references            Observed cross-module references keyed by source module. Each item retains the target module and class, source file and one-based source line.
      * @param CompiledArchitecture|null                                                                      $architecture          candidate graph retained only for a valid result
      * @param \Throwable|null                                                                                $cause                 original fatal failure retained by throwIfInvalid()
-     * @param DiscoveryResult|null                                                                           $discovery             available catalog evidence, possibly absent after discovery failure
+     * @param DiscoveryResult|null                                                                           $discovery             Discovered catalogs and resource paths when available. Null when discovery evidence was not obtained.
      * @param DiagnosticContext|null                                                                         $diagnosticContext     internal explanatory evidence; never a runtime graph
      */
     public function __construct(

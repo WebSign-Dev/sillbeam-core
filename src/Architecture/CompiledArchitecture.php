@@ -20,10 +20,10 @@ final readonly class CompiledArchitecture
     /**
      * Stores catalogs and activation graphs; callers should obtain validated instances from analysis.
      *
-     * @param array<class-string, ModuleDefinition>   $modules            module catalog keyed by descriptor class, including inactive entries
-     * @param array<class-string, ProjectDefinition>  $projects           configured Project catalog keyed by descriptor class
-     * @param list<class-string>                      $applicationModules active application closure; empty in Project mode
-     * @param array<class-string, list<class-string>> $projectModules     active dependency closure per Project descriptor class
+     * @param array<class-string, ModuleDefinition>   $modules            module catalog keyed by descriptor class, including inactive modules
+     * @param array<class-string, ProjectDefinition>  $projects           Project catalog keyed by descriptor class. Empty in application mode.
+     * @param list<class-string>                      $applicationModules Active module closure for the application. Empty in Project mode.
+     * @param array<class-string, list<class-string>> $projectModules     active module closure per Project descriptor class, including dependencies
      */
     public function __construct(
         public array $modules,
@@ -33,6 +33,7 @@ final readonly class CompiledArchitecture
     ) {
     }
 
+    /** Reports whether the compiled catalog contains any Projects. */
     public function projectMode(): bool
     {
         return [] !== $this->projects;

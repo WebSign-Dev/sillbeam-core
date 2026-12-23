@@ -11,11 +11,22 @@ use Symfony\Component\Filesystem\Path;
 /** Stores one locale in the current user's local configuration directory. */
 final readonly class UserLocaleStore
 {
+    /**
+     * Configures the preference file without reading or creating it.
+     *
+     * @param string|null $path preference file path, or null when no user configuration location is available
+     */
     public function __construct(private ?string $path, private Filesystem $filesystem = new Filesystem())
     {
     }
 
-    /** @param (\Closure(string): (string|false))|null $environment */
+    /**
+     * Selects the user's platform-specific configuration path without opening a file.
+     *
+     * @param (\Closure(string): (string|false))|null $environment Environment lookup. Null uses the process environment.
+     *
+     * @return self a store without a file path if no suitable absolute configuration directory is available
+     */
     public static function fromEnvironment(string $platform = \PHP_OS_FAMILY, ?\Closure $environment = null): self
     {
         $environment ??= getenv(...);
@@ -31,6 +42,13 @@ final readonly class UserLocaleStore
         return new self(null === $directory ? null : Path::join($directory, 'sillbeam', 'locale'));
     }
 
+    /**
+     * Reads the stored locale code, removing trailing line endings.
+     *
+     * @return string|null null when the preference file or configuration location is absent
+     *
+     * @throws \RuntimeException if the saved value is unsupported or the preference cannot be read
+     */
     public function read(): ?string
     {
         if (null === $this->path || (!$this->filesystem->exists($this->path) && !is_link($this->path))) {
@@ -51,6 +69,13 @@ final readonly class UserLocaleStore
         return $locale;
     }
 
+    /**
+     * Writes the supported locale code followed by a newline, replacing the saved preference.
+     *
+     * @throws \InvalidArgumentException if the locale is unsupported
+     * @throws \RuntimeException         if no configuration location is available
+     * @throws IOException               if the file cannot be written
+     */
     public function set(string $locale): void
     {
         LocaleResolver::requireSupported($locale);
@@ -60,6 +85,11 @@ final readonly class UserLocaleStore
         $this->filesystem->dumpFile($this->path, $locale."\n");
     }
 
+    /**
+     * Removes the preference file or link if present. Does nothing when the preference is absent.
+     *
+     * @throws \RuntimeException if removal fails or the preference path is a directory
+     */
     public function reset(): void
     {
         if (null === $this->path || (!$this->filesystem->exists($this->path) && !is_link($this->path))) {

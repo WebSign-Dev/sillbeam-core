@@ -11,14 +11,15 @@ namespace Sillbeam\Core\Architecture;
  */
 final readonly class DiscoveryRoot
 {
+    /** Normalized directory boundary, which may designate a path that does not exist. */
     public string $path;
 
     /**
      * Normalizes a boundary path without requiring that it exists.
      *
      * @param string       $path      directory boundary; trailing separators are normalized
-     * @param string       $namespace PSR-4 prefix associated with the boundary
-     * @param list<string> $excludes  root-relative exclusion patterns
+     * @param string       $namespace PSR-4 prefix assigned to the directory boundary
+     * @param list<string> $excludes  exclusion patterns relative to this root, applied to descendants
      */
     public function __construct(string $path, public string $namespace, public array $excludes = [])
     {

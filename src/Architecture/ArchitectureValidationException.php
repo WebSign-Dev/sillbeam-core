@@ -20,7 +20,7 @@ final class ArchitectureValidationException extends \LogicException
     /**
      * Builds a multiline message from all findings and preserves the previous exception.
      *
-     * @param ArchitectureAnalysisResult $result   rejected result with all available evidence
+     * @param ArchitectureAnalysisResult $result   rejected analysis result with the available findings and discovery evidence
      * @param \Throwable|null            $previous original parser, descriptor or execution failure
      */
     public function __construct(public readonly ArchitectureAnalysisResult $result, ?\Throwable $previous = null)

@@ -15,10 +15,20 @@ use Sillbeam\Core\I18n\CoreError;
  */
 final readonly class CoreDataObject implements \JsonSerializable
 {
-    /** @var array<array-key, JsonValue> */
+    /**
+     * Stored field values. An empty field map still serializes as a JSON object.
+     *
+     * @var array<array-key, JsonValue>
+     */
     public array $fields;
 
-    /** @param array<array-key, mixed> $fields */
+    /**
+     * Copies the fields, recursively checking the values in nested lists.
+     *
+     * @param array<array-key, mixed> $fields field values may be null, scalar, a CoreDataObject or a list of supported values
+     *
+     * @throws \InvalidArgumentException if a value has an unsupported type, such as a nested associative array
+     */
     public function __construct(array $fields = [])
     {
         $values = [];
@@ -41,6 +51,7 @@ final readonly class CoreDataObject implements \JsonSerializable
         throw CoreError::create(\InvalidArgumentException::class, 'api.invalid_json_value');
     }
 
+    /** Returns the field map as a JSON object, including when empty or keyed by numbers. */
     public function jsonSerialize(): object
     {
         return (object) $this->fields;

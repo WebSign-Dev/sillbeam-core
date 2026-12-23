@@ -20,9 +20,9 @@ final readonly class SillbeamProject
     /**
      * Creates descriptor metadata; does not load or activate referenced classes.
      *
-     * @param list<class-string> $modules     shared-module descriptor classes selected by this Project; dependencies expand during compilation
+     * @param list<class-string> $modules     Explicit shared-module selections by descriptor class. Empty means no shared modules are explicitly selected.
      * @param string|null        $id          explicit lowercase ID matching [a-z][a-z0-9-]*, or null to derive it from the descriptor class
-     * @param string             $description human-readable catalog description
+     * @param string             $description Optional human-readable catalog description. Defaults to an empty string.
      *
      * @throws \InvalidArgumentException if the ID or module list is malformed
      */

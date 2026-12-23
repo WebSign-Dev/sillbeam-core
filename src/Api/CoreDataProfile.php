@@ -11,7 +11,9 @@ namespace Sillbeam\Core\Api;
  */
 enum CoreDataProfile: string
 {
+    /** Collects architecture, diagnostics and references in one selected locale. */
     case Live = 'live';
+    /** Adds the graph, source inventory and Doctor checks, with all available locales. */
     case Analysis = 'analysis';
 
     /** Live reports one locale. Analysis includes all available locales. */
@@ -20,7 +22,11 @@ enum CoreDataProfile: string
         return self::Live === $this;
     }
 
-    /** @return list<string> the mandatory completeness domains for this profile */
+    /**
+     * Lists the domains whose collection status is reported in the profile's completeness section.
+     *
+     * @return list<string> core Data schema keys
+     */
     public function domains(): array
     {
         $common = ['architecture', 'diagnostics', 'references'];

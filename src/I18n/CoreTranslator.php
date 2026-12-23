@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace Sillbeam\Core\I18n;
 
-/** @api Use one instance per output locale and export. */
+/**
+ * Renders Core messages for one output locale and records translation fallbacks.
+ *
+ * Use a fresh instance when fallback evidence must be scoped to one report.
+ *
+ * @api
+ */
 final class CoreTranslator
 {
+    /** English locale used by default and for missing translations. */
     public const string DEFAULT_LOCALE = 'en';
 
     /** @var array<string, string> */
@@ -56,17 +63,32 @@ final class CoreTranslator
         }, $text) ?? $text;
     }
 
+    /**
+     * Selects the locale for this translator's messages and fallback records.
+     *
+     * @param string $locale Requested locale code. An unknown code falls back to English when a message is rendered.
+     */
     public function __construct(public readonly string $locale = self::DEFAULT_LOCALE)
     {
     }
 
-    /** @return list<string> */
+    /**
+     * Lists the locale codes for which Core ships a message catalog.
+     *
+     * @return list<string>
+     */
     public static function locales(): array
     {
         return array_keys(self::CATALOGS);
     }
 
-    /** @param array<string, string|int> $parameters */
+    /**
+     * Substitutes named placeholders in a Core message and records fallback to English when needed.
+     *
+     * @param array<string, string|int> $parameters values keyed by the placeholder name without braces
+     *
+     * @throws \LogicException if the key is absent from both the selected and default catalogs
+     */
     public function text(string $key, array $parameters = []): string
     {
         if (null !== $this->capturePrefix) {
@@ -92,7 +114,11 @@ final class CoreTranslator
         return strtr($template, $replacements);
     }
 
-    /** @return list<array{resource_key: string, locale: string, source_locale: string}> */
+    /**
+     * Returns the fallbacks recorded by this instance, once per resource key.
+     *
+     * @return list<array{resource_key: string, locale: string, source_locale: string}> empty until a fallback is used
+     */
     public function fallbacks(): array
     {
         return array_values($this->fallbacks);

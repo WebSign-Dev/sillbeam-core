@@ -79,6 +79,11 @@ blocks and raw literal markup are retained as text. No `markdown`/HTML rendering
 filter, HTML scraping, entity decoding or whitespace reflow is applied. Existing
 inline PHPDoc references use phpDocumentor's textual representation.
 
+An exported constructor-promoted property uses the corresponding constructor
+parameter description as its summary when it has no property documentation of its own.
+The local HTML build also shows that description at the property's anchor using
+the default template's summary component override.
+
 `signature` retains the original declaration bytes, including names/aliases,
 spacing, line breaks, defaults, attributes and inline comments. It excludes the
 method body and whitespace immediately before its opening brace; abstract/interface
@@ -117,9 +122,9 @@ Changing that boundary requires the same review as the HTML reference.
 
 The export asks phpDocumentor to retain source in its separate
 `.phpdoc/json-cache/`. Existing descriptor byte positions and source supply original
-signatures; a small PHP tokenizer only locates body delimiters inside those known
-spans. It does not discover API elements or build another AST. Staged descriptors
-and whole-file source are removed after each attempt and never enter the final
+signatures. A small PHP tokenizer locates body delimiters and constructor promotion
+inside those known spans. It does not discover API elements or build another AST.
+Staged descriptors and whole-file source are removed after each attempt and never enter the final
 public JSON. Only the final JSON file is atomically replaced after encoding succeeds.
 A failed build preserves the previous successful artifact and returns nonzero;
 callers must check the exit code rather than assume an old artifact is current.

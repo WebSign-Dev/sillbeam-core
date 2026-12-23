@@ -16,6 +16,7 @@ use Sillbeam\Core\I18n\CoreError;
  */
 final readonly class DiscoveryOptions
 {
+    /** Normalized application source root from which relative exclusions are evaluated. */
     public string $root;
 
     /** @var array<string, true> */
@@ -26,9 +27,17 @@ final readonly class DiscoveryOptions
     /** @var list<string> */
     private array $relativeExcludes;
 
-    /** @var list<DiscoveryRoot> */
+    /**
+     * Resolved shared-module roots. An empty list disables shared-module discovery roots.
+     *
+     * @var list<DiscoveryRoot>
+     */
     public array $moduleRoots;
-    /** @var list<DiscoveryRoot> */
+    /**
+     * Resolved Project roots. An empty list disables Project discovery roots.
+     *
+     * @var list<DiscoveryRoot>
+     */
     public array $projectRoots;
 
     /**
@@ -36,13 +45,13 @@ final readonly class DiscoveryOptions
      *
      * @param list<DiscoveryRoot>|null $moduleRoots            explicit module roots; null selects the application root plus /Module, an empty list disables shared-module roots
      * @param list<DiscoveryRoot>|null $projectRoots           explicit Project roots; null selects the application root plus /Project, an empty list disables Project roots
-     * @param list<string>             $excludes               global absolute or application-root-relative glob-like exclusion patterns
-     * @param list<string>             $controllerPatterns     area-relative patterns used to discover controller directories
-     * @param list<string>             $entityPatterns         area-relative patterns used to discover entity directories
-     * @param list<DiscoveryRoot>      $applicationRoots       additional Composer namespace/path mappings for reference classification, not recursive scanning
-     * @param list<string>             $serviceExcludes        area-relative patterns excluded from automatic service registration
+     * @param list<string>             $excludes               global exclusions expressed as absolute or application-source-root-relative patterns
+     * @param list<string>             $controllerPatterns     module- or Project-relative patterns for collecting controller directories
+     * @param list<string>             $entityPatterns         module- or Project-relative patterns for collecting entity directories
+     * @param list<DiscoveryRoot>      $applicationRoots       additional Composer path and namespace mappings used only to classify referenced application classes
+     * @param list<string>             $serviceExcludes        module- or Project-relative patterns excluded from automatic service registration
      * @param string                   $root                   application source root
-     * @param string                   $namespace              PSR-4 namespace prefix for the application source root
+     * @param string                   $namespace              PSR-4 namespace prefix paired with the application source root
      * @param bool                     $requireApplicationRoot whether architecture requires the application source root
      *
      * @throws \LogicException if the same discovery path has conflicting namespace mappings

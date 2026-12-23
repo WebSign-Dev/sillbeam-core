@@ -1,0 +1,16 @@
+{% if node.summary %}
+    <p class="phpdocumentor-summary">{{ node.summary }}</p>
+{% elseif property is defined and node is same as(property) and (node.description ~ '') is empty %}
+    {# Promoted properties have a declaration line inside their constructor. #}
+    {% for method in property.parent.methods|default([]) %}
+        {% if method.name|lower == '__construct'
+            and property.startLocation.lineNumber >= method.startLocation.lineNumber
+            and property.startLocation.lineNumber <= method.endLocation.lineNumber %}
+            {% for argument in method.arguments %}
+                {% if argument.name == property.name and (argument.description ~ '') is not empty %}
+                    <p class="phpdocumentor-summary">{{ (argument.description ~ '')|e }}</p>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endfor %}
+{% endif %}

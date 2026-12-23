@@ -17,20 +17,20 @@ final readonly class ModuleDefinition
     /**
      * Creates a catalog snapshot; does not validate or activate dependencies.
      *
-     * @param class-string                                                              $class                 descriptor class used as the registry key
-     * @param list<class-string>                                                        $dependencies          declared direct module dependencies; transitive activation is compiled separately
-     * @param list<string>                                                              $entityDirectories     discovered normalized entity directories
-     * @param list<string>                                                              $controllerDirectories discovered normalized controller directories
-     * @param list<class-string>                                                        $observedDependencies  unique module targets observed in static source references
-     * @param list<array{module: class-string, class: string, file: string, line: int}> $dependencyReferences  source evidence for observed module references
-     * @param list<string>                                                              $activationReasons     reasons for graph membership, such as application, Project selection or dependency
-     * @param string                                                                    $id                    ID unique within the shared scope or owning Project
-     * @param string                                                                    $description           human-readable descriptor description
-     * @param bool                                                                      $enabled               configured availability, independent of active graph membership
-     * @param string                                                                    $directory             normalized module directory
-     * @param string                                                                    $descriptorFile        descriptor PHP source path
+     * @param class-string                                                              $class                 module descriptor class used as the registry key
+     * @param list<class-string>                                                        $dependencies          Direct module dependencies declared by descriptor class. Transitive activation is compiled separately.
+     * @param list<string>                                                              $entityDirectories     Normalized entity directories discovered inside the module. May be empty.
+     * @param list<string>                                                              $controllerDirectories Normalized controller directories discovered inside the module. May be empty.
+     * @param list<class-string>                                                        $observedDependencies  Unique target module classes from static source references. An empty list supplies no observed targets.
+     * @param list<array{module: class-string, class: string, file: string, line: int}> $dependencyReferences  evidence for observed module references, with target module and class, source file and one-based source line
+     * @param list<string>                                                              $activationReasons     recorded reasons for graph membership, such as application use, Project selection or dependency
+     * @param string                                                                    $id                    module ID scoped to the shared catalog or owning Project
+     * @param string                                                                    $description           Human-readable descriptor description. May be empty.
+     * @param bool                                                                      $enabled               Configured availability. An enabled module may still be inactive.
+     * @param string                                                                    $directory             normalized module directory used as the ownership boundary
+     * @param string                                                                    $descriptorFile        PHP source path of the module descriptor
      * @param string                                                                    $namespace             module namespace without a trailing separator
-     * @param class-string|null                                                         $projectClass          owning Project descriptor, or null for a shared module
+     * @param class-string|null                                                         $projectClass          owning Project's descriptor class, or null for a shared module
      */
     public function __construct(
         public string $id,
@@ -63,6 +63,7 @@ final readonly class ModuleDefinition
         return null === $this->projectClass ? 'shared:'.$this->id : 'project:'.$projectId.':'.$this->id;
     }
 
+    /** Reports whether the module belongs to a Project rather than the shared catalog. */
     public function isPrivate(): bool
     {
         return null !== $this->projectClass;
