@@ -25,7 +25,7 @@ enum CoreDataProfile: string
     /**
      * Lists the domains whose collection status is reported in the profile's completeness section.
      *
-     * @return list<string> core Data schema keys
+     * @return list<string> schema keys for the Core Data domains
      */
     public function domains(): array
     {

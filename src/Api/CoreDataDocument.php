@@ -35,7 +35,7 @@ final readonly class CoreDataDocument implements \JsonSerializable
      * @param CoreDataObject       $references      observed source references to modules and to application classes
      * @param list<CoreDataObject> $errors          technical collection or export problems, separate from architecture findings
      * @param CoreDataObject       $extensions      Reserved map for document extensions. The provider emits an empty object.
-     * @param CoreDataObject|null  $graph           Analysis graph with validated, evidence-only or unavailable status. Null for Live.
+     * @param CoreDataObject|null  $graph           Analysis graph with validation_state set to validated, evidence_only or unavailable. Null for Live.
      * @param CoreDataObject|null  $sourceInventory Analysis source directories, files and symbols collected within scope. Null for Live.
      * @param CoreDataObject|null  $doctor          Analysis installation checks and their outcome. Null for Live.
      *
