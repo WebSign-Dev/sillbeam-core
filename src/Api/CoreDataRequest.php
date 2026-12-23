@@ -43,7 +43,7 @@ final readonly class CoreDataRequest
     /**
      * Creates a request from the case-sensitive profile name `live` or `analysis`.
      *
-     * @see self::__construct() for locale and schema version requirements
+     * @see CoreDataRequest::__construct() for locale and schema version requirements
      *
      * @throws \InvalidArgumentException if the profile, locale or schema version is unsupported, or Analysis is given a locale
      */

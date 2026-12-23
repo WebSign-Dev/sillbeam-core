@@ -40,6 +40,8 @@ final class PhpDocJsonExportTest extends TestCase
                 self::assertSame('self::SCHEMA_VERSION', array_column($elements[$method]['parameters'], 'default', 'name')['schemaVersion']);
                 self::assertSame(['\\InvalidArgumentException'], array_column($elements[$method]['throws'], 'type'));
             }
+            $seeTags = array_filter($elements[$request.'::fromProfile()']['tags'], static fn (array $tag): bool => 'see' === $tag['name']);
+            self::assertSame([$request.'::__construct()'], array_column($seeTags, 'reference'));
             self::assertSame('self::DEFAULT_LOCALE', array_column($elements[$translator.'::__construct()']['parameters'], 'default', 'name')['locale']);
             $ids = array_column($data['elements'], 'id');
             foreach (['\\Sillbeam\\Core\\Module\\ModuleRegistryInterface', '\\Sillbeam\\Core\\Module\\ModuleRegistryInterface::active()', '\\Sillbeam\\Core\\Architecture\\ArchitectureReport::toJson()'] as $id) {
