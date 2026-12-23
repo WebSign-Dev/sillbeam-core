@@ -51,6 +51,9 @@
     "suggest": {
         "doctrine/doctrine-bundle": "Enables automatic attribute mappings for active Sillbeam modules and projects."
     },
+    "conflict": {
+        "symfony/event-dispatcher-contracts": ">=2.5.0 <2.5.3 || >=3.0 <3.5"
+    },
     "config": {
         "sort-packages": true,
         "allow-plugins": {
