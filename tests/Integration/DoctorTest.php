@@ -472,10 +472,12 @@ PHP);
         $this->source->write('features/.gitkeep', '');
         $this->source->write('config/packages/sillbeam.yaml', "sillbeam:\n    discovery:\n        modules: [{path: '%kernel.project_dir%/features', namespace: 'Features\\'}]\n");
         $this->source->write('config/services.yaml', "services:\n    Features\\: {resource: '../features/'}\n");
-        $tester = $this->runDoctor();
-        self::assertSame(1, $tester->getStatusCode(), $tester->getDisplay());
-        self::assertStringContainsString('%kernel.project_dir%/features/', $tester->getDisplay());
-        self::assertStringNotContainsString('%kernel.project_dir%/src/Module/', $tester->getDisplay());
+        foreach ([$this->source->directory, $this->source->directory.'/src/..'] as $projectDir) {
+            $tester = new CommandTester(new DoctorCommand($projectDir, 'test'));
+            self::assertSame(1, $tester->execute([]), $tester->getDisplay());
+            self::assertStringContainsString('%kernel.project_dir%/features/', $tester->getDisplay());
+            self::assertStringNotContainsString('%kernel.project_dir%/src/Module/', $tester->getDisplay());
+        }
     }
 
     #[Group('doctor-paths')]

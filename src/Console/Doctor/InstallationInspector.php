@@ -16,7 +16,6 @@ use Sillbeam\Core\I18n\CoreError;
 use Sillbeam\Core\I18n\CoreTranslator;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Yaml\Yaml;
 
 /**
@@ -57,7 +56,7 @@ final class InstallationInspector
     /** @return list<array{id: string, label: string, status: string, detail: string}> */
     public function inspect(string $directory, string $environment, ?string $kernelFile = null, CoreTranslator $translator = new CoreTranslator(), bool $safeErrors = false): array
     {
-        $directory = FilesystemPath::normalize($directory);
+        $directory = FilesystemPath::normalize(false !== ($real = realpath($directory)) ? $real : $directory);
         $projectPrefix = FilesystemPath::directoryPrefix($directory);
         $renderError = static function (\Throwable $error) use ($translator, $safeErrors): string {
             if (!$safeErrors || $translator->isCaptured($error->getMessage()) || CoreError::message($error) instanceof \Sillbeam\Core\I18n\CoreMessage) {
@@ -510,7 +509,7 @@ final class InstallationInspector
             return null;
         }
         $absolute = str_starts_with($value, '/') || preg_match('/^[a-zA-Z]:\//', $value);
-        $path = Path::canonicalize($absolute ? $value : FilesystemPath::directoryPrefix($base).$value);
+        $path = FilesystemPath::canonicalize($absolute ? $value : FilesystemPath::directoryPrefix($base).$value);
 
         return FilesystemPath::normalize(false !== ($real = realpath($path)) ? $real : $path);
     }
