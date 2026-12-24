@@ -8,7 +8,7 @@ Sillbeam Core provides security fixes for the current Core release line on a bes
 | Version | Supported |
 |---------|-----------|
 | v0.4.x | Best-effort security fixes for the 0.4 release line |
-| v0.3.x | Best-effort security fixes until v0.4.0 is published |
+| v0.3.x | Best-effort security fixes ended when v0.4.0 was published |
 | v0.2.x and older | Unsupported |
 
 No long-term security support or guaranteed maintenance period is provided.

@@ -45,7 +45,8 @@ Metadata checks derive the candidate version from the first version heading in
 `CHANGELOG.md`. They compare the README install command, phpDocumentor title and version,
 branch aliases, package identity, license, source URL and release and migration
 documents. Prepare stable phpDocumentor metadata in `phpdoc.dist.xml` for the
-release candidate. Development exports identify the branch as `0.4.x-dev`.
+release candidate. The current candidate export identifies itself as `0.4.1`;
+previous development exports retain `0.4.x-dev`.
 Composer checks the package schema and lock consistency. Local consumer and ZIP
 tests install the development version. A separate Flex test mode retains
 the published `0.3.0` comparison.

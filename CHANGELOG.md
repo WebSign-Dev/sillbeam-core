@@ -2,6 +2,15 @@
 
 This changelog records the version history of Sillbeam Core.
 
+## v0.4.1 (release preparation)
+
+- Apply relative discovery exclusions within each configured root. Keep missing required roots visible as source errors and accept existing empty roots.
+- Reject malformed descriptor lists and invalid Project hosts with source-aware diagnostics. Preserve partial evidence when available and keep the documented maintenance paths usable.
+- Improve Doctor checks for literal PHP configuration, controller imports and Windows paths. Report overlapping service imports and recognize valid exclusions on drive-letter paths.
+- Complete English API reference descriptions and preserve promoted property documentation in HTML and JSON. Add shared CLI report fixtures for IDE consumers without changing the report schema versions.
+- Cover Symfony 7.4, 8.1 and 8.2 on PHP 8.4 and 8.5, and add native Windows Doctor checks. Refresh the Core and reference-app locks and exclude EventDispatcher Contracts versions that emit PHP deprecations. Update the product links to `https://sillbeam.dev/`.
+- See the [release notes](docs/releases/0.4.1.md) and [upgrade guide](docs/migration/0.4.1.md).
+
 ## v0.4.0
 
 ### Public additions
