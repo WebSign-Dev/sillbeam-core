@@ -30,7 +30,7 @@ final class PhpDocJsonExportTest extends TestCase
             $json = (string) file_get_contents($temp.'/build/docs/api/sillbeam-core.en.json');
             $data = $this->decode($json);
             self::assertSame('websign-dev/sillbeam-core', $data['package']);
-            self::assertSame('0.4.x-dev', $data['version']);
+            self::assertSame('0.4.1', $data['version']);
             $elements = array_column($data['elements'], null, 'id');
             $expectedIds = file($root.'/tests/Fixtures/PhpDocApi/core-export-ids.txt', \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES);
             self::assertSame($expectedIds, array_keys($elements));

@@ -1,7 +1,8 @@
 # Sillbeam Core handbook
 
-This handbook covers Sillbeam Core v0.4.0. Start with the
-[release notes](releases/0.4.0.md) and [upgrade guide](migration/0.4.0.md).
+This handbook covers the v0.4.1 preparation. Start with the
+[release notes](releases/0.4.1.md) and [upgrade guide](migration/0.4.1.md).
+The [v0.4.0 release notes](releases/0.4.0.md) cover the published baseline.
 The published v0.3.0 line has its own [tagged handbook](https://github.com/WebSign-Dev/sillbeam-core/blob/v0.3.0/docs/README.md).
 
 - [Getting started](guides/getting-started.md) and [Flex](guides/flex-recipe.md)
@@ -22,7 +23,6 @@ The published v0.3.0 line has its own [tagged handbook](https://github.com/WebSi
 - [Doctor F01/F02 follow-up and final compatibility checks](https://github.com/WebSign-Dev/sillbeam-core/blob/3f891afbff43a0ab48af4ec5991f19aa59fe80b0/docs/development/doctor-f01-f02-verification-2026-10-25/README.md)
 - [Core components](modules/README.md)
 
-See the [changelog](../CHANGELOG.md) and [verification scope](releases/0.4.0.md#local-verification)
-for v0.4.0. The older reports retain their original snapshots and results.
+See the [changelog](../CHANGELOG.md) and [v0.4.1 verification scope](releases/0.4.1.md#compatibility-and-scope). The older reports retain their original snapshots and results.
 For availability of the package and recipe, see [release status](../README.md#release-status)
 and [Flex installation](guides/flex-recipe.md).
