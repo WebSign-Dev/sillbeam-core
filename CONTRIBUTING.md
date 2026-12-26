@@ -11,7 +11,7 @@ Search [existing issues](https://github.com/WebSign-Dev/sillbeam-core/issues) be
 - Expected behavior, actual behavior and the complete relevant error message.
 - Architecture diagnostic output when the container can boot.
 
-Remove credentials and private application data from shared configuration and logs. For larger features or changes to the public API, open an issue to discuss the intended behavior before implementation. The [release notes](docs/releases/0.4.0.md) describe the current scope and limitations. Report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Remove credentials and private application data from shared configuration and logs. For larger features or changes to the public API, open an issue to discuss the intended behavior before implementation. The [release preparation notes](docs/releases/0.4.1.md) describe the current scope and limitations. Report security vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Set up a development checkout
 
@@ -20,12 +20,12 @@ Use PHP 8.4 or newer, Composer and the PHP extensions required by the locked dep
 ```bash
 git clone https://github.com/WebSign-Dev/sillbeam-core.git
 cd sillbeam-core
-git switch dev-v0.4.x
+git switch v0.4.x
 composer install
 ```
 
 If contributing through a fork, clone your fork instead. The current development
-line is `dev-v0.4.x`; base focused work on that line and follow the integration flow
+line is `v0.4.x`; base focused work on that line and follow the integration flow
 below. There is no automatic CI push run on this development branch.
 
 The six example application variants and the main fixtures use the root Composer autoloader. You do not need to start an external runtime to run the root test suite. The separate consumer under `apps/test-app` has its own dependencies and runtime; see the [test-app guide](https://github.com/WebSign-Dev/sillbeam-core/blob/3f891afbff43a0ab48af4ec5991f19aa59fe80b0/docs/development/test-apps.md).
@@ -170,7 +170,7 @@ command, with no translation, website integration, release hook or new CI trigge
 
 ## Submit a pull request
 
-Target **`dev`** when integrating the `dev-v0.4.x` development line. Describe:
+Target **`dev`** when integrating the `v0.4.x` development line. Describe:
 
 - The concrete problem and the behavior after the change.
 - Relevant reproduction steps or examples.
@@ -184,7 +184,7 @@ Maintainers may request revisions before integration.
 The required promotion sequence is:
 
 1. Work on the development branch for the release line, such as `v0.4.x`, and
-   open a PR to `dev`. The PR runs preflight checks.
+   open a PR to `dev`. The PR runs Linux preflight and native Windows Doctor checks.
 2. Merge through the protected PR process. The push to `dev` runs the full
    PHP 8.4/8.5 × Symfony 7.4/8.1/8.2 integration matrix.
 3. After successful dev push CI, open `dev` → `main` from this repository.

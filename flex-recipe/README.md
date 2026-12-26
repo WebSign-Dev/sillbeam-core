@@ -4,11 +4,7 @@
 
 # Sillbeam Symfony Flex Recipe
 
-This directory contains the technically complete, locally tested Symfony Recipes
-Contrib source for
-`websign-dev/sillbeam-core`. Its directory layout can be copied directly into a
-fork of `symfony/recipes-contrib`. Public Contrib approval remains outstanding;
-the Composer package is already registered on Packagist.
+Symfony Recipes Contrib publishes the [Sillbeam 0.3 recipe](https://github.com/symfony/recipes-contrib/tree/main/websign-dev/sillbeam-core/0.3). This directory holds the corresponding source for local verification. Allow Contrib recipes in the consuming application and verify that Flex applied the recipe in `symfony.lock`.
 
 Recipe layout:
 
@@ -41,8 +37,8 @@ SILLBEAM_TEST_FRESH=1 composer test:flex-recipe
 SILLBEAM_TEST_FRESH=1 SILLBEAM_TEST_DOCTRINE=1 composer test:flex-recipe
 ```
 
-The check builds a local Flex endpoint from this source and installs a simulated
-0.3.0 Core package into a temporary Symfony consumer through real Composer. Set
+The check builds a local Flex endpoint from this source and installs the local
+`0.4.x-dev` Core package into a temporary Symfony consumer through real Composer. Set
 `SILLBEAM_TEST_RELEASED=1` to install the actual public 0.3.0 package from Packagist
 instead of the local path repository. By
 default Symfony is installed and booted before adding Core; `SILLBEAM_TEST_FRESH=1`
@@ -53,11 +49,7 @@ make command, and exercises the guide's actual service/controller. It verifies t
 route and `symfony.lock` entries, actual Flex output from `post-install.txt`, and unchanged existing services, routing and console files, then boots without package configuration, exercises both kernels and removes the package again. Removal must preserve native services and user-authored package configuration. The normal PHPUnit suite also
 guards the recipe structure and its safe defaults.
 
-The PHP package cannot load its own recipe. Until the recipe is merged into
-Symfony Recipes Contrib, consumers either register the bundle and route import manually or use
-their own Flex endpoint containing this recipe.
-
-Install an available compatible package with `composer require websign-dev/sillbeam-core`. The 0.3.0 release is published; use `composer require websign-dev/sillbeam-core:^0.3.0`. See [release status](../README.md#release-status). The `0.3/` directory is the minimum supported package version for this submission. Recipe availability is independent of package installation; manual setup remains supported.
+Install the published Core line with `composer require websign-dev/sillbeam-core:^0.4.0`. The `0.3/` recipe directory identifies the lowest compatible release for this recipe, including the published Legacy 0.3.0 package. Check the installed recipe with `composer recipes websign-dev/sillbeam-core`. If Contrib recipes are disabled, use the manual steps in the [getting started guide](../docs/guides/getting-started.md).
 
 The package declares `type: symfony-bundle`, following [Symfony bundle installation guidance](https://symfony.com/doc/current/bundles/best_practices.html#installation). No semantically empty file is created under `config/packages`, as required by the [recipe checklist](https://github.com/symfony/recipes/blob/main/README.rst#recipe-checklist).
 
@@ -71,25 +63,9 @@ with `php bin/console sillbeam:make:module Hello` and run
 `php bin/console sillbeam:architecture`. Add the service and controller from the [first-module example](../docs/guides/getting-started.md#4-create-the-first-module) and verify `/hello`. See [CLI setup](../docs/reference/cli.md).
 The recipe never edits `bin/console` or `services.yaml`.
 
-## Submit to symfony/recipes-contrib
+## Upstream verification
 
-1. `websign-dev/sillbeam-core` is already registered on Packagist. Verify that Packagist still lists the released
-   0.3.0 version before submitting the recipe. The package must retain its MIT
-   license and `symfony-bundle` type. A local path repository does not prove this.
-2. Copy only `websign-dev/sillbeam-core/0.3/` from this directory into a checkout
-   of `symfony/recipes-contrib`, preserving that directory structure. Do not copy
-   this README, tests, endpoint fixtures or the PHP package source.
-3. Run the current official `symfony-tools/recipes-checker` from that checkout:
-   `run lint:manifests --contrib`, `run lint:yaml` with YAML paths on stdin, and
-   `run lint:packages`. Follow the current upstream QA workflow for text/layout
-   and consumer checks. See [the local verification record](../docs/development/flex-recipe-verification.md).
-4. A maintainer must separately submit and complete the external review process.
-   Current Contrib rules require successful Symfony Bot validation and an
-   independent approval, with a Symfony Core Merger involved as author/reviewer.
-   No external submission or publication is performed by this repository's tests.
-5. After acceptance, check that the recipe is present in the generated default
-   Flex endpoint. Consumers must allow Contrib recipes, for example with
-   `composer config extra.symfony.allow-contrib true`, and allow the Flex plugin.
+The [submission record](SUBMISSION.md) and [local verification](../docs/development/flex-recipe-verification.md) preserve the original 0.3 acceptance evidence. The [generated Flex index](https://raw.githubusercontent.com/symfony/recipes-contrib/flex/main/index.json) lists the recipe available to Composer. Enable Contrib for a new application with `composer config extra.symfony.allow-contrib true` and enable the Flex plugin under Composer's plugin policy.
 
 Publishing a compatible Core package tag alone does **not** activate this recipe. Stable
 package-version availability, recipe acceptance and endpoint availability are

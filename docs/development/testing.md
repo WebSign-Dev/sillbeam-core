@@ -19,17 +19,29 @@ composer test:release-package
 
 Unit tests validate declared graphs, flexible discovery, PSR-4 resolution, static references and native DI attributes/aliases. Integration checks boot standard Symfony kernels, six operating modes, native service overrides and a kernel without Doctrine. ORM tests validate active/private/excluded mappings alongside native mappings and persistence. Cache resources monitor added and removed source paths.
 
-PHPStan runs with `--debug` so analysis also works in environments without local worker sockets. Analysis is configured with 512 MiB of PHP memory. Flex requires Composer network access and a local HTTP endpoint; the test installs the recipe in a temporary consumer project, boots without a package configuration file using both kernel variants, optionally with Doctrine, then removes the recipe and checks that user configuration is preserved.
+PHPStan runs with `--debug` so analysis also works in environments without local worker sockets. Analysis is configured with 512 MiB of PHP memory. The development tooling requires PHPStan 2.2.13 and PHP CS Fixer 3.95.25 or newer within their respective major lines. These are development requirements of this repository. Flex requires Composer network access and a local HTTP endpoint; the test installs the recipe in a temporary consumer project, boots without a package configuration file using both kernel variants, optionally with Doctrine, then removes the recipe and checks that user configuration is preserved.
 
 `test:consumer` installs the six application scenarios without and with Doctrine in independent Composer projects and checks both kernels, HTTP/autowiring, CLI, mappings/persistence and dependency validation. The root test autoloader is not loaded there.
 
-The CI matrix installs current compatible dependencies for PHP 8.4/8.5 with the maintained Symfony 7.4 and 8.1 lines, including matching transitive components. Symfony 8.0 is no longer maintained and its available HttpFoundation and YAML versions are blocked by Composer security advisories, so it is excluded from the automatic matrix. Composer security blocking remains enabled; earlier Symfony 8.0 results are historical compatibility evidence. The [package compatibility evidence](package-compatibility-2026-10-10.md) lists the combinations actually tested and reproduction commands. `tools/prepare-compatibility.php` is intended only for disposable test copies and changes their Composer requirements; a configured matrix does not replace observed test results.
+To keep the exact ZIP installed by `composer test:release-package`, set `SILLBEAM_TEST_PACKAGE_DIRECTORY` to an existing directory without a `sillbeam.zip` file. Record the reported SHA-256 with the checked-out revision. The test uses development package metadata for the ZIP.
+
+The CI matrix covers PHP 8.4/8.5 with Symfony 7.4, 8.1 and 8.2, including matching transitive components. Use `tools/prepare-compatibility.php` in disposable copies. It changes their Composer requirements for the selected Symfony line. The [package compatibility evidence](package-compatibility-2026-10-10.md) records earlier runs and reproduction commands.
+
+On 2026-12-23, the project compatibility check used the `8.0.*` constraint in an isolated copy using Composer 2.11.3 with a fresh cache. Composer exited with code 2 before installation. It blocked all versions it found through 8.0.15 for required components including Config, FrameworkBundle, HttpFoundation, HttpKernel, Routing and YAML. For example, Config was blocked by `PKSA-9myg-zzdn-22rg`. Symfony 8.0 has reached end of support and remains outside the verified matrix. The package's existing Composer version constraints are independent of that matrix. [Symfony 8.0 release status](https://symfony.com/releases/8.0)
+
+EventDispatcher Contracts 2.5.0–2.5.2 and 3.0–3.4 emit a PHP deprecation when the interface is loaded. CLI consumers can receive it on a machine-readable stream, depending on the PHP configuration. Core excludes those dependency ranges. The corrected 2.x and 3.x releases remain available to Composer.
+
+Run the focused Doctor path checks with
+`php vendor/bin/phpunit --configuration=phpunit.xml.dist --group doctor-paths --fail-on-empty-test-suite --fail-on-skipped --fail-on-incomplete tests/Integration/DoctorTest.php`.
+On native Windows the temporary fixture uses a real drive-letter directory for
+the service import and its exclusions. The [Windows Doctor CI job](../operations/ci-release-workflow.md#trigger-and-job-matrix)
+also verifies the PHP platform before running the group.
 
 `SymfonySkeletonTest` checks the normal namespace service import with and without area exclusions, native overrides, interface aliases and DI attributes in development/production with warm containers. `tests/bootstrap.php` registers Symfony's exception handler before PHPUnit's test snapshots; `failOnRisky` prevents successful exit codes when handlers are left behind, including under Symfony 7.4/8.0.
 
 Reproducible performance comparison: `php tools/benchmark-architecture.php > benchmark.jsonl`. It pairs Sillbeam and native Symfony applications with 10/50/100 logical areas in development/production. Both expose identical routes and use 20 chained services per area; every response is checked. Three alternating paired repetitions measure cold and cached `cache:warmup`, warm container boot, first HTTP and 150 subsequent HTTP samples per variant/environment/size with p50/p95 and allocated PHP peak memory. Each build/boot/HTTP batch gets a separate PHP process; HTTP uses `Kernel::handle`, not a network server. `--smoke` is exercised by the full PHPUnit suite; `--phases` retains the original standalone architecture-phase diagnostic. It is separate from the fair paired application measurements because it preparses sources. See [methodology/results](core-benchmark-2026-10-23.md) and [RC verification](core-rc-2026-10-23.md).
 
-Use `COMPOSER_PROCESS_TIMEOUT=900` (or 0 for an intentionally unbounded local run) for slower consumer installations. `COMPOSER_DISABLE_NETWORK=1 COMPOSER_CACHE_DIR=/path/to/populated/cache` supports offline consumers/archive tests, but cannot be used for Flex because it also blocks the local recipe HTTP endpoint. CI now includes the real release ZIP/no-dev test and explicit audits of both lockfiles. A remote workflow run is separate from local execution of its commands; the unchanged workflow runs on pushes to main/dev only or manual dispatch, not pull requests. The current development branch is dev-v0.3.x; promotion is development → dev CI → maintainer approval → main CI → explicitly authorized release.
+Use `COMPOSER_PROCESS_TIMEOUT=900` (or 0 for an intentionally unbounded local run) for slower consumer installations. `COMPOSER_DISABLE_NETWORK=1 COMPOSER_CACHE_DIR=/path/to/populated/cache` supports offline consumer and archive tests. Flex requires access to the local recipe HTTP endpoint. CI runs on pushes and pull requests targeting `dev` or `main`, and supports manual dispatch. The `v0.4.x` development branch integrates through a PR to `dev`. See the [CI stages](../operations/ci-release-workflow.md#stages-and-existing-checks) for the locked audits and production ZIP checks.
 
 For the technical v0.2.0 migration, see the [Core rename verification](core-rename-2026-10-23.md) for its historical checks. Those counts remain historical; see the [initial 0.3.0 acceptance record](release-0.3.0-acceptance/README.md) for its original snapshot and dated current-policy correction.
 
@@ -37,8 +49,9 @@ The Flex test now runs controlled auto-scripts to assert the actual instructions
 compiled from `post-install.txt`, and compares pre-existing services, console,
 routing and package files after install/removal. `SILLBEAM_TEST_EXISTING_ROUTE=1`
 also checks non-overwrite of an existing recipe destination and the standard Flex
-ownership boundary at uninstall. See the [recipe verification record](flex-recipe-verification.md)
-for official checker results and the outstanding Packagist prerequisite.
+ownership boundary at uninstall. See the [historical recipe verification record](flex-recipe-verification.md)
+for the original checker results and the [published Contrib 0.3 recipe](https://github.com/symfony/recipes-contrib/tree/main/websign-dev/sillbeam-core/0.3)
+for the current installation source.
 
 ## Installation and onboarding (0.3.0)
 

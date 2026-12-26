@@ -16,14 +16,28 @@ use Sillbeam\Core\I18n\CoreError;
  */
 final readonly class DiscoveryOptions
 {
+    /** Normalized application source root from which relative exclusions are evaluated. */
     public string $root;
 
     /** @var array<string, true> */
     private array $requiredRoots;
 
-    /** @var list<DiscoveryRoot> */
+    /** @var list<string> */
+    private array $absoluteExcludes;
+    /** @var list<string> */
+    private array $relativeExcludes;
+
+    /**
+     * Resolved shared-module roots. An empty list disables shared-module discovery roots.
+     *
+     * @var list<DiscoveryRoot>
+     */
     public array $moduleRoots;
-    /** @var list<DiscoveryRoot> */
+    /**
+     * Resolved Project roots. An empty list disables Project discovery roots.
+     *
+     * @var list<DiscoveryRoot>
+     */
     public array $projectRoots;
 
     /**
@@ -31,13 +45,13 @@ final readonly class DiscoveryOptions
      *
      * @param list<DiscoveryRoot>|null $moduleRoots            explicit module roots; null selects the application root plus /Module, an empty list disables shared-module roots
      * @param list<DiscoveryRoot>|null $projectRoots           explicit Project roots; null selects the application root plus /Project, an empty list disables Project roots
-     * @param list<string>             $excludes               global absolute or application-root-relative glob-like exclusion patterns
-     * @param list<string>             $controllerPatterns     area-relative patterns used to discover controller directories
-     * @param list<string>             $entityPatterns         area-relative patterns used to discover entity directories
-     * @param list<DiscoveryRoot>      $applicationRoots       additional Composer namespace/path mappings for reference classification, not recursive scanning
-     * @param list<string>             $serviceExcludes        area-relative patterns excluded from automatic service registration
+     * @param list<string>             $excludes               global exclusions expressed as absolute or application-source-root-relative patterns
+     * @param list<string>             $controllerPatterns     module- or Project-relative patterns for collecting controller directories
+     * @param list<string>             $entityPatterns         module- or Project-relative patterns for collecting entity directories
+     * @param list<DiscoveryRoot>      $applicationRoots       additional Composer path and namespace mappings used only to classify referenced application classes
+     * @param list<string>             $serviceExcludes        module- or Project-relative patterns excluded from automatic service registration
      * @param string                   $root                   application source root
-     * @param string                   $namespace              PSR-4 namespace prefix for the application source root
+     * @param string                   $namespace              PSR-4 namespace prefix paired with the application source root
      * @param bool                     $requireApplicationRoot whether architecture requires the application source root
      *
      * @throws \LogicException if the same discovery path has conflicting namespace mappings
@@ -55,6 +69,17 @@ final readonly class DiscoveryOptions
         private bool $requireApplicationRoot = true,
     ) {
         $root = $this->root = FilesystemPath::normalize($root);
+        $absoluteExcludes = $relativeExcludes = [];
+        foreach ($excludes as $pattern) {
+            $pattern = str_replace('\\', '/', $pattern);
+            if (str_starts_with($pattern, '/') || preg_match('/^[a-zA-Z]:\//', $pattern)) {
+                $absoluteExcludes[] = $pattern;
+            } else {
+                $relativeExcludes[] = $pattern;
+            }
+        }
+        $this->absoluteExcludes = $absoluteExcludes;
+        $this->relativeExcludes = $relativeExcludes;
         $this->moduleRoots = $moduleRoots ?? [new DiscoveryRoot(FilesystemPath::directoryPrefix($root).'Module', $namespace.'Module\\')];
         $this->projectRoots = $projectRoots ?? [new DiscoveryRoot(FilesystemPath::directoryPrefix($root).'Project', $namespace.'Project\\')];
         $this->requiredRoots = array_fill_keys([...array_column($moduleRoots ?? [], 'path'), ...array_column($projectRoots ?? [], 'path')], true);
@@ -97,11 +122,13 @@ final readonly class DiscoveryOptions
     public function excluded(string $file): bool
     {
         $file = FilesystemPath::normalize($file);
-        if (PathMatcher::matches($file, $this->excludes) || (str_starts_with($file, FilesystemPath::directoryPrefix($this->root)) && PathMatcher::matches(substr($file, \strlen(FilesystemPath::directoryPrefix($this->root))), $this->excludes))) {
+        $prefix = FilesystemPath::directoryPrefix($this->root);
+        if (PathMatcher::matches($file, $this->absoluteExcludes)
+            || ($file !== $this->root && str_starts_with($file, $prefix) && PathMatcher::matches(substr($file, \strlen($prefix)), $this->relativeExcludes))) {
             return true;
         }
         foreach ([...$this->moduleRoots, ...$this->projectRoots] as $root) {
-            if ($root->contains($file) && PathMatcher::matches(substr($file, \strlen(FilesystemPath::directoryPrefix($root->path))), $root->excludes)) {
+            if ($file !== $root->path && $root->contains($file) && PathMatcher::matches(substr($file, \strlen(FilesystemPath::directoryPrefix($root->path))), $root->excludes)) {
                 return true;
             }
         }

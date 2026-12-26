@@ -10,6 +10,7 @@ use Sillbeam\Core\Architecture\AreaDirectoryMap;
 use Sillbeam\Core\Architecture\DiscoveryOptions;
 use Sillbeam\Core\Architecture\DiscoveryOptionsResolver;
 use Sillbeam\Core\Architecture\DiscoveryRoot;
+use Sillbeam\Core\Architecture\FilesystemPath;
 use Sillbeam\Core\Architecture\SourceInspector;
 use Sillbeam\Core\Tests\Support\SourceWorkspace;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -38,6 +39,19 @@ final class PathConsistencyTest extends TestCase
         $root = new DiscoveryRoot('C:\\', 'App\\');
         self::assertSame('C:/', $root->path);
         self::assertTrue($root->contains('C:/src/File.php'));
+    }
+
+    public function testCanonicalizationKeepsTheUncShareRoot(): void
+    {
+        self::assertSame('//example.invalid/share/src', FilesystemPath::canonicalize('\\\\example.invalid\\share\\config\\..\\src'));
+        self::assertSame('//example.invalid/share/src', FilesystemPath::canonicalize('//example.invalid/share/../../src'));
+        self::assertSame('//example.invalid/share', FilesystemPath::canonicalize('//example.invalid/share/'));
+    }
+
+    public function testCanonicalizationKeepsTheDriveRoot(): void
+    {
+        self::assertSame('C:/src', FilesystemPath::canonicalize('C:/config/../../src'));
+        self::assertSame('C:/', FilesystemPath::canonicalize('C:/config/..'));
     }
 
     public function testAbsoluteDrivePathIsNotResolvedRelativeToProjectDirectory(): void

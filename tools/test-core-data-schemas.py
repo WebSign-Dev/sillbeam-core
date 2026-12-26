@@ -1,5 +1,6 @@
 """Validate Core Data v1 contracts offline with python3-jsonschema."""
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path, PurePosixPath
@@ -9,9 +10,11 @@ from referencing import Registry, Resource
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--capabilities-stdin", action="store_true", help="also validate capabilities JSON from stdin")
+parser.add_argument("--legacy", type=Path, action="append", default=[], help="also validate a generated Legacy architecture report")
 parser.add_argument("--live", type=Path, action="append", default=[], help="also validate a generated Live document")
 parser.add_argument("--analysis", type=Path, action="append", default=[], help="also validate a generated Analysis document")
 parser.add_argument("--inventory", type=Path, action="append", default=[], help="also validate a standalone source inventory")
+parser.add_argument("--ide-contracts", type=Path, help="verify a generated IDE fixture directory, including deliberate negative reports")
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1] / "docs/reference/core-data"
@@ -74,6 +77,8 @@ def check_document(data):
     modules = unique_index(architecture["modules"], "class")
     projects = unique_index(architecture["projects"], "class")
     findings = diagnostics["findings"]
+    if data["analysis"]["status"] == "valid":
+        assert findings == [], "A valid architecture cannot have findings"
     diagnoses = unique_index(diagnostics["diagnoses"], "id")
     module_refs = unique_index(references["module"], "id")
     application_refs = unique_index(references["application"], "id")
@@ -212,5 +217,69 @@ for path in args.inventory:
     inventory.validate(document)
     check_inventory(document)
     print(f"Generated inventory validated: {path.name}")
+
+if args.legacy:
+    schema = json.loads((root.parent / "architecture-report.schema.json").read_text())
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
+    for path in args.legacy:
+        validator.validate(json.loads(path.read_text()))
+        print(f"Generated Legacy architecture report validated: {path.name}")
+
+
+if args.ide_contracts:
+    directory = args.ide_contracts
+    manifest = json.loads((directory / "manifest.json").read_text())
+    validator_by_profile = {
+        "live": Draft202012Validator(schemas["live"], registry=registry, format_checker=Draft202012Validator.FORMAT_CHECKER),
+        "legacy": Draft202012Validator(json.loads((root.parent / "architecture-report.schema.json").read_text())),
+        "doctor": Draft202012Validator(json.loads((root.parent / "doctor-report.schema.json").read_text())),
+    }
+
+    def check_ide_case(profile, document, exit_code):
+        if profile == "live":
+            check_document(document)
+            status = document["analysis"]["status"]
+            if status == "unavailable":
+                expected = 2
+            elif document["export"]["status"] == "partial":
+                expected = 3
+            else:
+                expected = int(status == "violations")
+        elif profile == "legacy":
+            status = document["status"]
+            assert document["valid"] == (status == "valid")
+            assert document["complete"] == (status != "unavailable")
+            if status == "valid":
+                assert not document["findings"]
+            expected = {"valid": 0, "violations": 1, "unavailable": 2}[status]
+        else:
+            checks, errors = document["checks"], document["errors"]
+            assert checks or errors, "An empty Doctor report requires an error"
+            summary = {status: sum(check["status"] == status for check in checks) for status in document["summary"]}
+            assert document["summary"] == summary
+            if errors or summary["not verified"]:
+                expected = 2
+            else:
+                expected = int(bool(summary["action required"]))
+            assert document["exit_code"] == expected
+            assert document["status"] == ["verified", "action required", "not verified"][expected]
+        assert exit_code == expected
+
+    cases = unique_index(manifest["cases"], "file")
+    for filename, case in cases.items():
+        assert Path(filename).name == filename
+        body = (directory / filename).read_bytes()
+        assert hashlib.sha256(body).hexdigest() == case["sha256"]
+        document = json.loads(body)
+        validator_by_profile[case["profile"]].validate(document)
+        try:
+            check_ide_case(case["profile"], document, case["exit"])
+        except AssertionError:
+            if case["accepted"]:
+                raise
+        else:
+            assert case["accepted"], f"Negative IDE fixture passed: {filename}"
+    print(f"Verified {len(cases)} IDE contracts and fixture hashes for {manifest['revision']}")
 
 print("4 schemas and 3 examples validated (Draft 2020-12)")

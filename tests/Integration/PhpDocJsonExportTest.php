@@ -17,6 +17,7 @@ final class PhpDocJsonExportTest extends TestCase
         $fs = new Filesystem();
         $fs->mkdir($temp.'/vendor/bin');
         $fs->mirror($root.'/src', $temp.'/src');
+        $fs->mirror($root.'/.phpdoc/template', $temp.'/.phpdoc/template');
         $fs->mirror($root.'/tools/phpdoc-json', $temp.'/tools/phpdoc-json');
         $fs->copy($root.'/tools/export-phpdoc-json.php', $temp.'/tools/export-phpdoc-json.php');
         $fs->copy($root.'/composer.json', $temp.'/composer.json');
@@ -29,7 +30,24 @@ final class PhpDocJsonExportTest extends TestCase
             $json = (string) file_get_contents($temp.'/build/docs/api/sillbeam-core.en.json');
             $data = $this->decode($json);
             self::assertSame('websign-dev/sillbeam-core', $data['package']);
-            self::assertSame('0.4.0', $data['version']);
+            self::assertSame('0.4.1', $data['version']);
+            $elements = array_column($data['elements'], null, 'id');
+            $expectedIds = file($root.'/tests/Fixtures/PhpDocApi/core-export-ids.txt', \FILE_IGNORE_NEW_LINES | \FILE_SKIP_EMPTY_LINES);
+            self::assertSame($expectedIds, array_keys($elements));
+            $undocumented = array_filter($elements, static fn (array $element): bool => '' === trim($element['summary']) && '' === trim($element['description']));
+            self::assertSame([], array_keys($undocumented), 'Every exported Core element needs a summary or description.');
+            $request = '\\Sillbeam\\Core\\Api\\CoreDataRequest';
+            $translator = '\\Sillbeam\\Core\\I18n\\CoreTranslator';
+            foreach (['CoreCapabilities', 'CoreCapabilitiesProvider', 'CoreCapabilitiesProviderInterface', 'CoreDataConfiguration', 'CoreDataJsonSerializer', 'CoreDataProvider', 'CoreDataProviderInterface', 'CoreDataSerializerInterface'] as $name) {
+                self::assertNotSame('', $elements['\\Sillbeam\\Core\\Api\\'.$name]['summary'], $name);
+            }
+            foreach ([$request.'::__construct()', $request.'::fromProfile()'] as $method) {
+                self::assertSame('self::SCHEMA_VERSION', array_column($elements[$method]['parameters'], 'default', 'name')['schemaVersion']);
+                self::assertSame(['\\InvalidArgumentException'], array_column($elements[$method]['throws'], 'type'));
+            }
+            $seeTags = array_filter($elements[$request.'::fromProfile()']['tags'], static fn (array $tag): bool => 'see' === $tag['name']);
+            self::assertSame([$request.'::__construct()'], array_column($seeTags, 'reference'));
+            self::assertSame('self::DEFAULT_LOCALE', array_column($elements[$translator.'::__construct()']['parameters'], 'default', 'name')['locale']);
             $ids = array_column($data['elements'], 'id');
             foreach (['\\Sillbeam\\Core\\Module\\ModuleRegistryInterface', '\\Sillbeam\\Core\\Module\\ModuleRegistryInterface::active()', '\\Sillbeam\\Core\\Architecture\\ArchitectureReport::toJson()'] as $id) {
                 self::assertContains($id, $ids);
@@ -38,6 +56,15 @@ final class PhpDocJsonExportTest extends TestCase
                 self::assertNotContains($id, $ids);
             }
             self::assertSame('Existing HTML must survive.', file_get_contents($sentinel));
+            $this->runCommand(['composer', 'docs:build'], $temp);
+            $page = new \DOMDocument();
+            self::assertTrue($page->loadHTMLFile($temp.'/build/docs/api/classes/Sillbeam-Core-Api-CoreDataDocument.html', \LIBXML_NOERROR | \LIBXML_NOWARNING | \LIBXML_NONET));
+            $xpath = new \DOMXPath($page);
+            foreach (['metadata', 'completeness'] as $name) {
+                $summary = $elements['\\Sillbeam\\Core\\Api\\CoreDataDocument::$'.$name]['summary'];
+                self::assertNotSame('', $summary);
+                self::assertSame($summary, $xpath->evaluate('normalize-space(//*[@id="property_'.$name.'"]/../p[@class="phpdocumentor-summary"])'));
+            }
             $this->runCommand(['composer', 'docs:export-json'], $temp);
             self::assertSame($json, file_get_contents($temp.'/build/docs/api/sillbeam-core.en.json'));
             file_put_contents($temp.'/phpdoc.dist.xml', '<invalid configuration');
@@ -86,6 +113,9 @@ SIGNATURE, $method['signature']);
                 self::assertSame($kind, $elements['\\DocumentationFixture\\'.$name]['kind']);
             }
             self::assertSame('protected', $elements['\\DocumentationFixture\\PublicApi::$items']['visibility']);
+            self::assertSame('Label retained from the constructor.', $elements['\\DocumentationFixture\\PublicApi::$label']['summary']);
+            self::assertSame('', $elements['\\DocumentationFixture\\PublicApi::$status']['summary']);
+            self::assertSame('Mode retained with property-specific documentation.', $elements['\\DocumentationFixture\\PublicApi::$mode']['summary']);
             self::assertSame('', $elements['\\DocumentationFixture\\PublicApi::undocumented()']['summary']);
             self::assertSame(['\\DocumentationFixture\\Contract'], $api['implements']);
             self::assertSame(['\\DocumentationFixture\\Greets'], $api['traits']);

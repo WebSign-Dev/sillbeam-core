@@ -3,7 +3,6 @@
     "description": "Isolated Symfony reference application for developing and testing the Sillbeam framework.",
     "type": "project",
     "license": "MIT",
-    "minimum-stability": "dev",
     "prefer-stable": true,
     "repositories": [
         {
@@ -11,8 +10,9 @@
             "url": "../../..",
             "options": {
                 "symlink": true,
+                "reference": "config",
                 "versions": {
-                    "websign-dev/sillbeam-core": "0.3.0"
+                    "websign-dev/sillbeam-core": "0.4.x-dev"
                 }
             }
         }
@@ -32,7 +32,7 @@
         "symfony/runtime": "7.4.*",
         "symfony/validator": "7.4.*",
         "symfony/yaml": "7.4.*",
-        "websign-dev/sillbeam-core": "^0.3.0"
+        "websign-dev/sillbeam-core": "0.4.x-dev"
     },
     "config": {
         "allow-plugins": {

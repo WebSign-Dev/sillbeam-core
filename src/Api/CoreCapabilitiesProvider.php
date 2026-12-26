@@ -6,9 +6,14 @@ namespace Sillbeam\Core\Api;
 
 use Composer\InstalledVersions;
 
-/** @api */
+/**
+ * Reports the installed Core version and its supported document profiles.
+ *
+ * @api
+ */
 final readonly class CoreCapabilitiesProvider implements CoreCapabilitiesProviderInterface
 {
+    /** Resolves a Composer version, the development root marker, or unknown metadata. */
     public static function coreVersion(): string
     {
         $package = 'websign-dev/sillbeam-core';

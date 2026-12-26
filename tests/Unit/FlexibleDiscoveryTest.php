@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Sillbeam\Core\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Sillbeam\Core\Architecture\ArchitectureAnalyzer;
 use Sillbeam\Core\Architecture\ArchitectureDiscovery;
+use Sillbeam\Core\Architecture\ArchitectureReport;
+use Sillbeam\Core\Architecture\DiscoveryOptions;
 use Sillbeam\Core\Architecture\DiscoveryOptionsResolver;
+use Sillbeam\Core\Architecture\DiscoveryRoot;
 use Sillbeam\Core\Tests\Support\SourceWorkspace;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -76,6 +81,70 @@ final class FlexibleDiscoveryTest extends TestCase
         $ancestor = basename(\dirname($this->source->directory));
         $this->source->write('src/'.$ancestor.'/Broken.php', '<?php this is invalid PHP');
         self::assertArrayHasKey($module, $this->discover(['discovery' => ['excludes' => [$ancestor]]])->modules);
+    }
+
+    /**
+     * @param list<string> $excludes
+     * @param list<string> $moduleIds
+     */
+    #[DataProvider('globalExclusions')]
+    public function testGlobalExclusionsRespectTheSourceRoot(array $excludes, array $moduleIds): void
+    {
+        $fixtureRoot = \dirname(__DIR__).'/Fixtures/Application/src';
+        $this->source->php('src/Module/Billing/BillingModule.php', '#[\Sillbeam\Core\Module\Attribute\SillbeamModule(id: "billing")] final class BillingModule {}');
+        $this->source->php('src/Module/Identity/IdentityModule.php', '#[\Sillbeam\Core\Module\Attribute\SillbeamModule(id: "identity")] final class IdentityModule {}');
+
+        foreach ([$fixtureRoot => 'App\\', $this->source->directory.'/src' => $this->source->namespace.'\\'] as $root => $namespace) {
+            $report = ArchitectureReport::fromAnalysis((new ArchitectureAnalyzer())->analyze(
+                new DiscoveryOptions($root, $namespace, excludes: $excludes),
+            ));
+
+            self::assertSame($moduleIds, array_column($report->data['modules'], 'id'), $root);
+            self::assertTrue($report->data['valid']);
+            self::assertTrue($report->data['complete']);
+            self::assertSame(0, $report->exitCode());
+        }
+    }
+
+    /** @return iterable<string, array{list<string>, list<string>}> */
+    public static function globalExclusions(): iterable
+    {
+        yield 'no exclusion' => [[], ['billing', 'identity']];
+        yield 'unmatched directory' => [['**/Missing/**'], ['billing', 'identity']];
+        yield 'source-relative directory' => [['Module/Billing/**'], ['identity']];
+        yield 'recursive parent Fixtures' => [['**/Fixtures/**'], ['billing', 'identity']];
+        yield 'recursive parent Application' => [['**/Application/**'], ['billing', 'identity']];
+        yield 'absolute pattern unrelated to this root' => [['/Module/Billing/**'], ['billing', 'identity']];
+    }
+
+    public function testAbsoluteAndRealNestedExclusionsApplyToOverlappingRoots(): void
+    {
+        $root = $this->source->directory.'/src';
+        $namespace = $this->source->namespace.'\\';
+        $this->source->php('src/Module/Billing/BillingModule.php', '#[\Sillbeam\Core\Module\Attribute\SillbeamModule] final class BillingModule {}');
+        $this->source->php('src/Module/Fixtures/FixtureModule.php', '#[\Sillbeam\Core\Module\Attribute\SillbeamModule] final class FixtureModule {}');
+        $identity = $this->source->php('src/Module/Identity/IdentityModule.php', '#[\Sillbeam\Core\Module\Attribute\SillbeamModule] final class IdentityModule {}');
+        $discovery = (new ArchitectureDiscovery())->discover(new DiscoveryOptions(
+            $root,
+            $namespace,
+            moduleRoots: [new DiscoveryRoot($root.'/Module', $namespace.'Module\\'), new DiscoveryRoot($root.'/Module/Fixtures', $namespace.'Module\\Fixtures\\')],
+            excludes: [$root.'/Module/Bill*/**', '**/Fixtures/**'],
+        ));
+
+        self::assertSame([$identity], array_keys($discovery->modules));
+    }
+
+    public function testLocalWildcardCannotHideAMissingRequiredDiscoveryRoot(): void
+    {
+        $options = new DiscoveryOptions(
+            $this->source->directory.'/src',
+            $this->source->namespace.'\\',
+            moduleRoots: [new DiscoveryRoot($this->source->directory.'/missing', $this->source->namespace.'\\Module\\', ['*'])],
+        );
+        $report = ArchitectureReport::fromAnalysis((new ArchitectureAnalyzer())->analyze($options));
+
+        self::assertSame(2, $report->exitCode());
+        self::assertSame('source.read', $report->data['findings'][0]['rule']);
     }
 
     public function testDescriptorCannotDeclareBothModuleAndProjectOwnership(): void

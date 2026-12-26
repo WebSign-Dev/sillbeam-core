@@ -19,11 +19,11 @@ final readonly class DiscoveryResult
     /**
      * Stores discovered catalogs before dependency/activation validation.
      *
-     * @param array<class-string, ModuleDefinition>  $modules   discovered module catalog keyed by descriptor class, before activation compilation
-     * @param array<class-string, ProjectDefinition> $projects  discovered Project catalog keyed by descriptor class
+     * @param array<class-string, ModuleDefinition>  $modules   discovered modules keyed by descriptor class, before activation compilation
+     * @param array<class-string, ProjectDefinition> $projects  discovered Projects keyed by descriptor class, before graph compilation
      * @param list<string>                           $resources source paths and root directories tracked for cache invalidation
-     * @param string                                 $root      normalized application source directory
-     * @param string                                 $namespace application PSR-4 namespace prefix
+     * @param string                                 $root      normalized application source directory used for discovery
+     * @param string                                 $namespace application PSR-4 namespace prefix paired with the source directory
      */
     public function __construct(
         public string $root,

@@ -9,9 +9,10 @@
 /apps/*/config/reference.php
 /tests/Fixtures/*/config/reference.php
 
-# Generated API documentation and phpDocumentor cache/local overrides
+# Generated API documentation, phpDocumentor caches and local configuration
 /build/docs/
-/.phpdoc/
+/.phpdoc/*
+!/.phpdoc/template/
 /phpdoc.xml
 
 # Local static parse snapshots

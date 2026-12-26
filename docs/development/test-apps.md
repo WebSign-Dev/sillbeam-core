@@ -2,6 +2,11 @@
 
 Fixtures use the root autoloader and temporary kernel caches.
 
+The six scenario manifests and the reference-app lock install the current
+checkout as `websign-dev/sillbeam-core:0.4.x-dev` through a Composer path
+repository. Use published Core 0.3.0 and 0.4.0 packages for historical Legacy
+and stable Live acceptance, respectively.
+
 `composer test:consumer` uses the same scenario sources as templates for fresh, independent Composer applications. Each scenario is tested without/with Doctrine and with both kernels. Their vendor autoloaders use no root development autoloads. Versions and results are in the [package compatibility evidence](package-compatibility-2026-10-10.md).
 
 | App | Coverage |
