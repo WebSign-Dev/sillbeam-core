@@ -1,8 +1,8 @@
 # Sillbeam Core handbook
 
-This handbook covers the v0.4.1 preparation. Start with the
-[release notes](releases/0.4.1.md) and [upgrade guide](migration/0.4.1.md).
-The [v0.4.0 release notes](releases/0.4.0.md) cover the published baseline.
+This handbook covers the v0.4.2 preparation. Start with the
+[release notes](releases/0.4.2.md) and [upgrade guide](migration/0.4.2.md).
+The [v0.4.1 release notes](releases/0.4.1.md) cover the published baseline.
 The published v0.3.0 line has its own [tagged handbook](https://github.com/WebSign-Dev/sillbeam-core/blob/v0.3.0/docs/README.md).
 
 - [Getting started](guides/getting-started.md) and [Flex](guides/flex-recipe.md)

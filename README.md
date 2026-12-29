@@ -13,7 +13,7 @@
 
 **A modular architecture layer for scalable, maintainable Symfony applications.**
 
-[Website](https://sillbeam.dev/) · [Quick start](#quick-start) · [CLI demo](#cli-demo) · [Documentation](docs/README.md) · [v0.4.1 release notes](docs/releases/0.4.1.md) · [Report an issue][issues-url]
+[Website](https://www.sillbeam.dev/) · [Quick start](#quick-start) · [CLI demo](#cli-demo) · [Documentation](docs/README.md) · [v0.4.2 release notes](docs/releases/0.4.2.md) · [Report an issue][issues-url]
 
 </div>
 
@@ -53,14 +53,14 @@ maintained upstream. See the [verification scope](docs/releases/0.4.1.md#compati
 From the root of a fresh or existing Symfony application:
 
 ```bash
-composer require websign-dev/sillbeam-core:^0.4.0
+composer require websign-dev/sillbeam-core:^0.4.1
 ```
 
-Once Packagist lists v0.4.1, use the [v0.4.1 upgrade guide](docs/migration/0.4.1.md)
+Once Packagist lists v0.4.2, use the [v0.4.2 upgrade guide](docs/migration/0.4.2.md)
 and require the new minimum version with:
 
 ```bash
-composer require websign-dev/sillbeam-core:^0.4.1
+composer require websign-dev/sillbeam-core:^0.4.2
 ```
 
 For an existing 0.3 installation, follow the [upgrade guide](docs/migration/0.4.0.md).
@@ -197,17 +197,18 @@ and [troubleshooting guide](docs/operations/troubleshooting.md).
 | [Core Data API v1](docs/reference/core-data/README.md) | Live, Analysis, capabilities, source inventory and versioned JSON schemas. |
 | [English API JSON](docs/reference/phpdoc-json.md) | Manually export English API JSON with `composer docs:export-json`; translation and integration are separate manual work. |
 | [Doctrine](docs/modules/doctrine.md) | Optional entity mapping integration. |
-| [Upgrade to v0.4.1](docs/migration/0.4.1.md) | Configuration checks and rollout steps for the patch release. |
+| [Upgrade to v0.4.2](docs/migration/0.4.2.md) | Update the package homepage metadata. |
+| [Upgrade to v0.4.1](docs/migration/0.4.1.md) | Configuration checks and rollout steps for v0.4.1. |
 | [Upgrade from v0.3.0](docs/migration/0.4.0.md) | Package, CLI and deployment steps for v0.4.0. |
 | [Testing](CONTRIBUTING.md#run-the-checks) | Repository checks and integration coverage. |
 | [Test applications](https://github.com/WebSign-Dev/sillbeam-core/blob/3f891afbff43a0ab48af4ec5991f19aa59fe80b0/docs/development/test-apps.md) | Example layouts and the isolated consumer application. |
 
 ## Release status
 
-See the [v0.4.1 preparation notes](docs/releases/0.4.1.md),
-[changelog](CHANGELOG.md) and [upgrade guide](docs/migration/0.4.1.md).
-The previous [v0.4.0 release notes](docs/releases/0.4.0.md) and
-[v0.4.0 upgrade guide](docs/migration/0.4.0.md) describe the published baseline.
+See the [v0.4.2 preparation notes](docs/releases/0.4.2.md),
+[changelog](CHANGELOG.md) and [upgrade guide](docs/migration/0.4.2.md).
+The [v0.4.1 release notes](docs/releases/0.4.1.md) and
+[v0.4.1 upgrade guide](docs/migration/0.4.1.md) describe the published baseline.
 The [v0.3.0 release notes](docs/releases/0.3.0.md) and
 [v0.3.0 upgrade guide](docs/migration/0.3.0.md) remain available for the published line.
 
