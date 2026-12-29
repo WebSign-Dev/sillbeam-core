@@ -24,15 +24,15 @@ from architecture-report JSON and Doctor JSON.
 {
   "schema_version": 1,
   "package": "websign-dev/sillbeam-core",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "language": "en",
   "elements": []
 }
 ```
 
 `package` comes from Composer metadata; `version` comes from the existing
-`phpdoc.dist.xml` version number. The v0.4.1 candidate configuration produces
-`0.4.1`. Earlier development exports retain `0.4.x-dev`. Published documentation
+`phpdoc.dist.xml` version number. The v0.4.2 candidate configuration produces
+`0.4.2`. Earlier development exports retain `0.4.x-dev`. Published documentation
 uses the export from its release tag.
 `language` declares the project's English source
 language; it does not translate or detect text language. No timestamps, absolute
