@@ -2,6 +2,11 @@
 
 This changelog records the version history of Sillbeam Core.
 
+## v0.4.2 (release preparation)
+
+- Point the Composer package homepage and active product links directly to `https://www.sillbeam.dev/`.
+- See the [release notes](docs/releases/0.4.2.md) and [upgrade guide](docs/migration/0.4.2.md).
+
 ## v0.4.1 (release preparation)
 
 - Apply relative discovery exclusions within each configured root. Keep missing required roots visible as source errors and accept existing empty roots.
